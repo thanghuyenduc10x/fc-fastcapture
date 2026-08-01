@@ -33,6 +33,7 @@ if _IS_WIN:
         "mode5": "<ctrl>+<alt>+5",   # Record → GIF
         "mode6": "<ctrl>+<alt>+6",   # Capture → auto-save to fixed folder (v1.3)
         "mode7": "<ctrl>+<alt>+7",   # Capture → OCR (extract text) (v1.5)
+        "mode8": "<ctrl>+<alt>+8",   # Capture → scrolling stitch (v1.6)
         "floatingbar": "<ctrl>+<alt>+0",
     }
 else:
@@ -44,6 +45,7 @@ else:
         "mode5": "<cmd>+5",   # Record → GIF
         "mode6": "<cmd>+6",   # Capture → auto-save to fixed folder (v1.3)
         "mode7": "<cmd>+7",   # Capture → OCR (extract text) (v1.5)
+        "mode8": "<cmd>+8",   # Capture → scrolling stitch (v1.6)
         "floatingbar": "<cmd>+0",
     }
 
@@ -79,12 +81,13 @@ if _IS_WIN:
     HOTKEY_LABELS = {
         "mode1": "Ctrl+Alt+1", "mode2": "Ctrl+Alt+2", "mode3": "Ctrl+Alt+3",
         "mode4": "Ctrl+Alt+4", "mode5": "Ctrl+Alt+5", "mode6": "Ctrl+Alt+6",
-        "floatingbar": "Ctrl+Alt+0",
+        "mode7": "Ctrl+Alt+7", "mode8": "Ctrl+Alt+8", "floatingbar": "Ctrl+Alt+0",
     }
 else:
     HOTKEY_LABELS = {
-        "mode1": "⌘1", "mode2": "⌘2", "mode3": "⌘3",
-        "mode4": "⌘4", "mode5": "⌘5", "mode6": "⌘6", "floatingbar": "⌘0",
+        "mode1": "⌘1", "mode2": "⌘2", "mode3": "⌘3", "mode4": "⌘4",
+        "mode5": "⌘5", "mode6": "⌘6", "mode7": "⌘7", "mode8": "⌘8",
+        "floatingbar": "⌘0",
     }
 
 _PRETTY_SYM = {

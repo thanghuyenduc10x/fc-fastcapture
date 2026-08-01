@@ -19,7 +19,7 @@ import os
 # Identity
 # ─────────────────────────────────────────────────────────────────────────────
 APP_NAME = "FC-FastCapture"
-APP_VERSION = "1.5"        # single source of truth — build scripts + About read this
+APP_VERSION = "1.6"        # single source of truth — build scripts + About read this
 BRAND = "10XLifeOS"
 SIGNATURE = "Dev by Thắng Huyền Đức · 10X-LifeOS.Com"
 
@@ -519,6 +519,15 @@ def mode_icon(n, size=22, color=None):
         # Two text lines in the middle (second shorter, like a paragraph).
         p.drawLine(QPointF(0.32 * S, 0.44 * S), QPointF(0.68 * S, 0.44 * S))
         p.drawLine(QPointF(0.32 * S, 0.58 * S), QPointF(0.56 * S, 0.58 * S))
+    elif n == 8:                    # Scroll capture → frame + down arrow (long)
+        # Capture frame (upper) with two content lines.
+        p.drawRoundedRect(QRectF(0.22 * S, 0.13 * S, 0.56 * S, 0.34 * S), 3, 3)
+        p.drawLine(QPointF(0.31 * S, 0.25 * S), QPointF(0.69 * S, 0.25 * S))
+        p.drawLine(QPointF(0.31 * S, 0.36 * S), QPointF(0.60 * S, 0.36 * S))
+        # Down arrow → "keep scrolling into one long image".
+        p.drawLine(QPointF(0.50 * S, 0.55 * S), QPointF(0.50 * S, 0.86 * S))
+        p.drawLine(QPointF(0.37 * S, 0.73 * S), QPointF(0.50 * S, 0.87 * S))
+        p.drawLine(QPointF(0.63 * S, 0.73 * S), QPointF(0.50 * S, 0.87 * S))
     p.end()
     return pm
 

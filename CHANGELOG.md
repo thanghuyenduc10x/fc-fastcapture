@@ -5,6 +5,14 @@ Nền tảng: macOS (Apple Silicon + Intel) · Windows x64. Tải bản mới nh
 
 ---
 
+## [1.6] — 2026-07-23
+### Thêm
+- **Mode 8 "Chụp cuộn"** — ⌘8 / Ctrl+Alt+8: kéo chọn vùng đang cuộn (khung chat, trang dài) → app **tự cuộn xuống đều đặn** và chụp liên tục → **click chuột trái để dừng** (hoặc tự dừng khi hết trang) → các khung được **ghép thành 1 ảnh dài liền mạch** → mở thẳng editor (Mode 2) để sửa/copy/lưu. Trong lúc chọn và cuộn, vùng chụp sáng nổi bật, phần còn lại mờ đi.
+- Ghép ảnh thông minh: dò vùng chồng lấp giữa các khung (thuần numpy), **tự loại thanh dính** trên/dưới lỡ khoanh phải (header/ô nhập), giữ nguyên bề rộng vùng đã chọn; tự bỏ khung trùng khi trang đứng yên.
+- Nút Mode 8 trên thanh nổi (icon khung + mũi tên xuống) + hàng menu tray + hàng phím tắt trong Settings.
+### Ghi chú kỹ thuật
+- Cuộn tổng hợp pixel-unit tốc độ đều (không phụ thuộc con lăn); click-dừng được "nuốt" nên không lọt vào app bên dưới; trần an toàn 400 khung.
+
 ## [1.5] — 2026-07-21
 ### Thêm
 - **Mode 7 "Quét lấy chữ" (OCR)** — ⌘7 / Ctrl+Alt+7: quét vùng màn hình → nhận diện chữ (qua OpenRouter, hỗ trợ tiếng Việt có dấu) → popup xem–sửa–chọn lại → ⌘↵ sao chép / Esc thoát. Gọi mạng trong luồng riêng nên app không đơ. Nút OCR trên thanh nổi + hàng trong menu + Settings (nhập API key, che ●●●).

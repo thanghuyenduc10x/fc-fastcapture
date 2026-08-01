@@ -160,6 +160,7 @@ _HOTKEY_ROWS = [
     ("mode5", "Quay GIF"),
     ("mode6", "Chụp + tự lưu"),
     ("mode7", "Quét lấy chữ (OCR)"),
+    ("mode8", "Chụp cuộn"),
     ("floatingbar", "Thanh nổi"),
 ]
 

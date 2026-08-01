@@ -216,6 +216,58 @@ def t_ocr():
     assert "openrouter_model" in config.DEFAULTS
 check("OCR: payload + parse (VN) + no-key + config mode7", t_ocr)
 
+print("\n══ BLOCK 12 · Mode 8 (Chụp cuộn · ghép) ══")
+def t_stitch():
+    import numpy as np, stitch, config
+    from PIL import Image
+    # ảnh cao có dải màu mốc mỗi 12px (hàng đặc trưng để dò overlap)
+    H, W = 1400, 300
+    rng = np.random.default_rng(7)
+    src = np.full((H, W, 3), 245, np.uint8)
+    for y in range(0, H, 12):
+        src[y:y + 4] = rng.integers(40, 200, 3)
+    # mô phỏng cuộn: viewport 400, bước 130 (overlap ~68%)
+    vp, step = 400, 130
+    frames, ys, y = [], [], 0
+    while True:
+        frames.append(Image.fromarray(src[y:y + vp]))
+        ys.append(y)
+        if y + vp >= H:
+            break
+        y = min(y + step, H - vp)
+    out, _rep = stitch.stitch_frames(frames)
+    exp = ys[-1] + vp
+    assert abs(out.height - exp) <= 2, (out.height, exp)   # tái tạo đúng chiều cao
+    o = np.asarray(out).astype(np.int16)[:exp]
+    s = src.astype(np.int16)[:exp]
+    assert float(np.abs(o - s).mean()) < 1.0               # căn hàng chuẩn xác
+    # dedup/stagnation ĐÚNG TẦNG (recorder so chữ-ký): khung y hệt → diff <
+    # DUP_EPS (hết trang → tự dừng); khung đã cuộn → diff lớn (ghi tiếp).
+    import scroll_capture as sc
+    d_same = float(np.abs(sc._sig(frames[0]) - sc._sig(frames[0])).mean())
+    d_diff = float(np.abs(sc._sig(frames[0]) - sc._sig(frames[1])).mean())
+    assert d_same < sc.DUP_EPS <= d_diff, (d_same, sc.DUP_EPS, d_diff)
+    # motion-rect 2D: dán header 40px + footer 30px DÍNH + SIDEBAR trái 60px
+    # tĩnh (ca "cửa sổ Claude") → detect đúng hình chữ nhật cuộn, ảnh ghép chỉ
+    # còn khung chat (loại cả thanh ngang lẫn cột dọc).
+    HDR, FTR, SBW = 40, 30, 60
+    hdr = np.full((HDR, W + SBW, 3), 60, np.uint8); hdr[10:16, 20:150] = 220
+    ftr = np.full((FTR, W + SBW, 3), 80, np.uint8)
+    sbar = np.full((vp, SBW, 3), 45, np.uint8); sbar[::15, 8:52] = 190
+    full = [Image.fromarray(np.vstack([hdr,
+            np.hstack([sbar, np.asarray(f)]), ftr])) for f in frames]
+    out3, _r3, (bx0, by0, bx1, by1) = stitch.stitch_scroll(full)
+    assert abs(by0 - (HDR + 2)) <= 4 and abs(by1 - (HDR + vp - 2)) <= 4, (by0, by1)
+    assert abs(bx0 - (SBW + 2)) <= 6 and abs(bx1 - (SBW + W - 2)) <= 6, (bx0, bx1)
+    assert abs(out3.height - (exp - 4)) <= 4                # trọn nội dung cuộn
+    assert abs(out3.width - (W - 4)) <= 6                   # sidebar bị loại
+    # chế độ VÙNG tay (axes="rows"): giữ NGUYÊN bề rộng người dùng khoanh
+    out4, _r4, _b4 = stitch.stitch_scroll(full, axes="rows")
+    assert out4.width == W + SBW, out4.width
+    # config: hotkey mode8 cả 2 nền
+    assert config._DEFAULT_HOTKEYS.get("mode8") in ("<cmd>+8", "<ctrl>+<alt>+8")
+check("Stitch: ghép + stagnation + motion-band loại thanh dính + config", t_stitch)
+
 print("\n════════════════════════════════════")
 print("  KẾT QUẢ:  \033[92m%d PASS\033[0m · \033[91m%d FAIL\033[0m" % (PASS, FAIL))
 print("════════════════════════════════════")

@@ -452,6 +452,7 @@ class Controller(QtCore.QObject):
         self.recorder = None
         self.stopbtn = None
         self._ocr_popups = []      # Mode 7 result popups (removed on close)
+        self._scroll_recs = []     # Mode 8 scroll-capture recorders (live refs)
         self.gifresult = None
         self.recframe = None
         self.bar = None
@@ -501,6 +502,7 @@ class Controller(QtCore.QObject):
         add("Quay GIF", "mode5", self.mode5)
         add("Chụp + tự lưu", "mode6", self.mode6)
         add("Quét lấy chữ (OCR)", "mode7", self.mode7)
+        add("Chụp cuộn", "mode8", self.mode8)
         menu.addSeparator()
         add("Mở thanh nổi", "floatingbar", self.open_bar)
         add("Settings", "", self.open_settings)
@@ -553,7 +555,7 @@ class Controller(QtCore.QObject):
 
     def _rebuild_combos(self):
         names = ["mode1", "mode2", "mode3", "mode4", "mode5", "mode6",
-                 "mode7", "floatingbar"]
+                 "mode7", "mode8", "floatingbar"]
         self._combos = {}
         for name in names:
             parsed = self._parse_combo(self.cfg.hotkey(name))
@@ -707,7 +709,8 @@ class Controller(QtCore.QObject):
         {
             "mode1": self.mode1, "mode2": self.mode2, "mode3": self.mode3,
             "mode4": self.mode4, "mode5": self.mode5, "mode6": self.mode6,
-            "mode7": self.mode7, "floatingbar": self.toggle_bar,
+            "mode7": self.mode7, "mode8": self.mode8,
+            "floatingbar": self.toggle_bar,
         }.get(name, lambda: None)()
 
     # ── MENU-BAR MODE: tap-forwarded overlay ESC/Enter (no key window) ──
@@ -1009,6 +1012,77 @@ class Controller(QtCore.QObject):
         except Exception as e:
             show_toast("Không mở được OCR: %s" % e, ok=False)
             log("✕ MODE 7 · %s" % e)
+
+    # ── MODE 8 — select a REGION → auto-scroll → stitch → edit (v1.6) ────
+    # v3 (final UX): drag-select the scrolling area (deliberate control, like
+    # Mode 1) → the region stays BRIGHT while everything else dims (continuous
+    # from selection into recording) → the app auto-scrolls DOWN at an even
+    # synthetic rate (no wheel dependence) capturing the region each tick →
+    # stops on LEFT-CLICK (swallowed) / page end / frame cap → stitched (sticky
+    # top/bottom rows auto-removed, user's width respected) → Mode 2 editor.
+    def mode8(self):
+        if self._capture_busy():
+            return
+        def build(frozen):
+            ov = SelectionOverlay(mode="free", frozen=frozen)
+            ov.selected.connect(self._after_mode8)
+            return ov
+        self._start_frozen_overlay(build)
+
+    def _after_mode8(self, rect):
+        # Bring the recorder's spotlight up FIRST (continuous dim — no bright
+        # flash), then dismiss the freeze overlay + release the busy-guard.
+        try:
+            r = (rect.x(), rect.y(), rect.width(), rect.height())
+        except Exception:
+            r = (0, 0, 0, 0)
+        self._frozen = None                    # drop frozen pixmaps (live screen)
+
+        def _dismiss_freeze():
+            if self.overlay:
+                try:
+                    self.overlay.close()
+                except Exception:
+                    pass
+            self.overlay = None
+            self._end_capture()
+
+        if r[2] < 8 or r[3] < 8:
+            _dismiss_freeze()
+            show_toast("Vùng quá nhỏ để chụp cuộn", ok=False)
+            return
+        try:
+            from scroll_capture import AutoScrollRecorder
+            rec = AutoScrollRecorder(None, r, on_done=self._after_scroll_stitch)
+            self._scroll_recs.append(rec)      # keep ref so it isn't GC'd
+            rec.start()                        # spotlight + auto-scroll NOW
+            _dismiss_freeze()                  # only then let the freeze go
+            log("▸ MODE 8 · Tự cuộn vùng %dx%d — click chuột để dừng" % (r[2], r[3]))
+        except Exception as e:
+            _dismiss_freeze()
+            show_toast("Không mở được Chụp cuộn: %s" % e, ok=False)
+            log("✕ MODE 8 · %s" % e)
+
+    def _after_scroll_stitch(self, pil_img, rect):
+        # Purge finished recorders (QObject — no destroyed-on-close like QWidget).
+        self._scroll_recs = [x for x in self._scroll_recs
+                             if not getattr(x, "_finished", True)]
+        if pil_img is None:
+            show_toast("Chụp cuộn: không thu được khung nào", ok=False)
+            log("• MODE 8 · Không thu được khung")
+            return
+        try:
+            scale = float(pil_img.width) / float(max(1, rect[2]))
+            if scale < 1.0:
+                scale = 1.0
+            shot = capture.Shot(
+                pil_img,
+                (rect[0], rect[1], rect[2], int(pil_img.height / scale)), scale)
+            self._edit(shot, "MODE 8", "MODE 8 · Chụp cuộn")
+            log("✓ MODE 8 · Ghép ảnh cao %dpx → mở Mode 2" % pil_img.height)
+        except Exception as e:
+            show_toast("Không mở được ảnh dài: %s" % e, ok=False)
+            log("✕ MODE 8 · edit: %s" % e)
 
     # ── MODE 2 / 3 / 4 — capture then edit in place ──────────────────────
     def mode2(self):
@@ -1376,7 +1450,7 @@ class Controller(QtCore.QObject):
 
     def _bar_mode(self, n):
         [None, self.mode1, self.mode2, self.mode3, self.mode4, self.mode5,
-         self.mode6, self.mode7][n]()
+         self.mode6, self.mode7, self.mode8][n]()
 
     # ── settings / misc ──────────────────────────────────────────────────
     def open_settings(self):
