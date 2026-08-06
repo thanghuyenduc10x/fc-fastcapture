@@ -32,7 +32,18 @@ _WIN_RUN_VALUE = "FC-FastCapture"
 
 
 def _win_run_command():
-    """The command string stored in the Run key (quoted exe / python main.py)."""
+    """The command string stored in the Run key (quoted exe / python main.py).
+
+    v1.6.1: prefer the SELF-INSTALLED copy (%LOCALAPPDATA%\\Programs\\…) — the
+    running exe may live in Downloads/browser-temp which gets cleaned, silently
+    breaking login-launch (reported as "quit tray = phải cài lại")."""
+    try:
+        import winsetup
+        inst = winsetup.installed_exe()
+        if inst:
+            return '"%s"' % inst
+    except Exception:
+        pass
     cmd = current_launch_command()
     return " ".join('"%s"' % c for c in cmd)
 

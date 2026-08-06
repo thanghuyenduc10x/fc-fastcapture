@@ -268,6 +268,21 @@ def t_stitch():
     assert config._DEFAULT_HOTKEYS.get("mode8") in ("<cmd>+8", "<ctrl>+<alt>+8")
 check("Stitch: ghép + stagnation + motion-band loại thanh dính + config", t_stitch)
 
+print("\n══ BLOCK 13 · Windows self-install (winsetup) ══")
+def t_winsetup():
+    import winsetup, autolaunch
+    # Trên non-Windows: mọi hàm phải no-op an toàn (None), không nổ.
+    assert winsetup.ensure_installed() is None
+    assert winsetup.installed_exe() is None
+    # _win_run_command không nổ khi import winsetup (nhánh mac dùng fallback).
+    assert isinstance(autolaunch._win_run_command(), str)
+    # Đường dẫn cài đặt đúng khuôn %LOCALAPPDATA%\Programs\FC-FastCapture.
+    import os
+    os.environ.setdefault("LOCALAPPDATA", "/tmp/_lad")
+    d = winsetup._install_dir()
+    assert d.endswith(os.path.join("Programs", "FC-FastCapture")), d
+check("winsetup: no-op an toàn non-Win + install dir đúng khuôn", t_winsetup)
+
 print("\n════════════════════════════════════")
 print("  KẾT QUẢ:  \033[92m%d PASS\033[0m · \033[91m%d FAIL\033[0m" % (PASS, FAIL))
 print("════════════════════════════════════")

@@ -5,6 +5,10 @@ Nền tảng: macOS (Apple Silicon + Intel) · Windows x64. Tải bản mới nh
 
 ---
 
+## [1.6.1] — 2026-08-01 · Hotfix
+### Sửa
+- **Windows: hết cảnh "thoát tray là mất app, phải cài lại"** — .exe portable giờ **tự cài vào máy ở lần chạy đầu** (`%LOCALAPPDATA%\Programs\FC-FastCapture`) + tạo **shortcut Start Menu**; khởi-động-cùng-Windows (Run key) trỏ vào bản đã cài thay vì Downloads/temp (dọn thư mục không còn làm hỏng). Thoát từ tray → mở lại từ Start Menu như app cài đặt bình thường.
+
 ## [1.6] — 2026-07-23
 ### Thêm
 - **Mode 8 "Chụp cuộn"** — ⌘8 / Ctrl+Alt+8: kéo chọn vùng đang cuộn (khung chat, trang dài) → app **tự cuộn xuống đều đặn** và chụp liên tục → **click chuột trái để dừng** (hoặc tự dừng khi hết trang) → các khung được **ghép thành 1 ảnh dài liền mạch** → mở thẳng editor (Mode 2) để sửa/copy/lưu. Trong lúc chọn và cuộn, vùng chụp sáng nổi bật, phần còn lại mờ đi.

@@ -1552,7 +1552,27 @@ def main():
     # Show the floating bar on launch → immediate, visible proof the app is
     # running (plus a quick toast). The bar is draggable + hideable.
     controller.open_bar()
-    show_toast("FC-FastCapture đang chạy")
+    # Windows: self-install on first run (Start Menu + %LOCALAPPDATA%\Programs)
+    # so quitting from the tray never means "mất app, phải cài lại"; also makes
+    # the autolaunch Run key point at a path that survives Downloads cleanup.
+    _wins = None
+    try:
+        import winsetup
+        _wins = winsetup.ensure_installed()
+    except Exception:
+        _wins = None
+    if _wins == "installed-now":
+        show_toast("Đã cài vào máy — lần sau mở từ Start Menu")
+        log("✓ Windows: đã tự cài vào %%LOCALAPPDATA%%\\Programs + Start Menu")
+        # Re-sync Run key NOW → points at the installed copy, not Downloads/temp.
+        try:
+            import autolaunch
+            if controller.cfg.get("auto_launch", True):
+                autolaunch.enable()
+        except Exception:
+            pass
+    else:
+        show_toast("FC-FastCapture đang chạy")
 
     log("✓ FC-FastCapture đang chạy · biểu tượng 'FC' trên menu bar (thanh trên cùng).")
     log("  Phím tắt: ⌘1 Quick · ⌘2 Edit · ⌘3 Khóa · ⌘4 Cửa sổ · "
