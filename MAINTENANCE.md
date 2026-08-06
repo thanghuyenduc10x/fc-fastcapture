@@ -60,6 +60,7 @@ cd app && ./build.sh && ./build-intel.sh   # 2 bản .dmg (arm64 + Intel)
 - Verify: `curl -sIL .../releases/latest/download/<asset>` → redirect về vX.Y, HTTP 200.
 
 ### 6 · Sau ship
+- **Cài bản mới vào /Applications của MÁY CHỦ SẢN PHẨM ngay sau ship** (v1.6.1: máy anh Thắng chạy v1.4 suốt 2 tuần vì dev-mode che mất — bản cài cũ tự khởi động cùng máy, thiếu Mode 7/8 mà không ai hay). Lệnh: thoát app → `ditto dist/FC-FastCapture.app /Applications/...` → `lsregister -f` → mở lại; cùng chữ ký nên quyền TCC giữ nguyên.
 - Cập nhật landing/blog nếu đổi tính năng người dùng thấy.
 - Ghi bài học vào memory + sổ bẫy; cập nhật cẩm nang `La Bàn Vibe-Code` nếu có pattern mới.
 - **Một release = một dòng CHANGELOG.**
