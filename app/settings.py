@@ -63,8 +63,17 @@ class HotkeyRecorder(QtWidgets.QPushButton):
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMinimumWidth(150)
-        self.setFixedHeight(34)
-        self.setFont(theme.number_font(13, 600))
+        self.setFixedHeight(40)
+        self.setFont(theme.number_font(14, 600))
+        # Looks like an input (white, control border), not 9 orange buttons.
+        self.setStyleSheet(
+            "QPushButton{background:%s;color:%s;border:1px solid %s;"
+            "border-radius:%dpx;padding:0 12px;}"
+            "QPushButton:hover{background:%s;}"
+            "QPushButton:checked{background:%s;color:%s;border:2px solid %s;}"
+            % (theme.PANEL, theme.TEXT_PRIMARY, theme.CONTROL_BORDER,
+               theme.RADIUS_BUTTON, theme.CONTROL, theme.ACCENT_TINT,
+               theme.ACCENT_HOVER, theme.ACCENT))
         self.clicked.connect(self._toggle)
         self._refresh()
 
@@ -170,6 +179,7 @@ class SettingsWindow(QtWidgets.QWidget):
 
     saved = pyqtSignal()
     closed = pyqtSignal()
+    checkUpdateRequested = pyqtSignal()
 
     def __init__(self, config, parent=None):
         super().__init__(parent)
@@ -212,14 +222,10 @@ class SettingsWindow(QtWidgets.QWidget):
         return lbl
 
     def _divider(self):
-        """A thin accent gradient divider line."""
+        """A plain hairline divider (10X: line token, no gradients)."""
         line = QtWidgets.QFrame()
-        line.setFixedHeight(2)
-        line.setStyleSheet(
-            f"background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
-            f"stop:0 {theme.ACCENT}, stop:0.7 rgba(201,96,40,0.15),"
-            f"stop:1 rgba(201,96,40,0));"
-            f"border:none;border-radius:1px;")
+        line.setFixedHeight(1)
+        line.setStyleSheet(f"background:{theme.PANEL_BORDER};border:none;")
         return line
 
     def _build_ui(self):
@@ -246,12 +252,13 @@ class SettingsWindow(QtWidgets.QWidget):
         hotkeys_card = self._build_hotkeys()
         root.addWidget(hotkeys_card)
         # Soft accent glow on the main (largest) card for premium depth.
-        theme.apply_glow(hotkeys_card, blur=36, dy=10, alpha=70)
+        theme.apply_glow(hotkeys_card, blur=4, dy=1, alpha=13)
 
         root.addWidget(self._build_locked_size())
         root.addWidget(self._build_toggles())
         root.addWidget(self._build_save_dir())
         root.addWidget(self._build_ocr())
+        root.addWidget(self._build_update())
         root.addStretch(1)
 
         # Footer (Lưu / Đóng) is PINNED below the scroll area — never scrolls
@@ -269,24 +276,58 @@ class SettingsWindow(QtWidgets.QWidget):
         outer.addWidget(footer)
 
     def _build_header(self):
-        frame, lay = self._panel()
-        lay.setSpacing(theme.PAD_SM)
+        """Navy hero card (10X: at most one navy card per screen): FC mark,
+        Fraunces title, version chip and signature in on-navy colours."""
+        frame = QtWidgets.QFrame()
+        frame.setObjectName("hero")
+        frame.setStyleSheet(
+            "QFrame#hero{background:qlineargradient(x1:0,y1:0,x2:1,y2:1,"
+            "stop:0 #16213a, stop:1 %s);border:1px solid %s;"
+            "border-radius:%dpx;}"
+            % (theme.NAVY, theme.NAVY, theme.RADIUS_PANEL))
+        row = QtWidgets.QHBoxLayout(frame)
+        row.setContentsMargins(20, 20, 20, 20)
+        row.setSpacing(16)
 
-        title = QtWidgets.QLabel("FC-FastCapture")
-        title.setProperty("role", "title")
+        mark = QtWidgets.QLabel()
         try:
-            title.setFont(theme.heading_font(26, 800))
-            title.setStyleSheet(f"color:{theme.ACCENT};")
+            mark.setPixmap(theme.fc_mark(52))
         except Exception:
             pass
-        lay.addWidget(title)
+        mark.setFixedSize(52, 52)
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignTop)
 
+        col = QtWidgets.QVBoxLayout()
+        col.setSpacing(4)
+        eyebrow = QtWidgets.QLabel("CÀI ĐẶT")
+        eyebrow.setStyleSheet(
+            "color:%s;font-size:11px;font-weight:600;letter-spacing:1px;"
+            "background:transparent;" % theme.ON_NAVY_MUTED)
+        col.addWidget(eyebrow)
+        title = QtWidgets.QLabel("FC-FastCapture")
+        try:
+            title.setFont(theme.heading_font(28))
+        except Exception:
+            pass
+        # QSS beats setFont (the app sheet sets font-family on *), so name the
+        # serif here too.
+        title.setStyleSheet(
+            "color:%s;background:transparent;font-family:'%s';font-size:28px;"
+            "font-weight:400;" % (theme.ON_NAVY, theme.family("heading")))
+        col.addWidget(title)
         sig = QtWidgets.QLabel(theme.SIGNATURE)
-        sig.setProperty("role", "signature")
-        lay.addWidget(sig)
+        sig.setStyleSheet("color:%s;font-size:12px;background:transparent;"
+                          % theme.ON_NAVY_MUTED)
+        col.addWidget(sig)
+        row.addLayout(col, 1)
 
-        lay.addSpacing(theme.PAD_SM - 4)
-        lay.addWidget(self._divider())
+        ver = QtWidgets.QLabel("Bản %s" % theme.APP_VERSION)
+        ver.setStyleSheet(
+            "color:%s;background:rgba(238,241,246,0.10);font-size:12px;"
+            "font-weight:600;padding:3px 10px;border-radius:10px;"
+            % theme.ACCENT_ON_NAVY)
+        row.addWidget(ver, 0, Qt.AlignmentFlag.AlignTop)
+        theme.apply_glow(frame, blur=24, dy=8, alpha=40)
         return frame
 
     def _build_hotkeys(self):
@@ -454,7 +495,7 @@ class SettingsWindow(QtWidgets.QWidget):
         try:
             save_btn.setStyleSheet(theme.qss_primary_btn())
             save_btn.setMinimumWidth(120)
-            theme.apply_glow(save_btn, blur=24, dy=6, alpha=120)
+            theme.hover_lift(save_btn)
         except Exception:
             pass
         save_btn.clicked.connect(self._on_save)
@@ -485,6 +526,57 @@ class SettingsWindow(QtWidgets.QWidget):
             self._m6_dir = chosen
             if self._m6_dir_lbl is not None:
                 self._m6_dir_lbl.setText(chosen)
+
+    def _build_update(self):
+        """Cập nhật trong app: bản đang dùng + nút kiểm tra ngay."""
+        frame, lay = self._panel()
+        lay.addWidget(self._section_title("Cập nhật"))
+        sub = QtWidgets.QLabel(
+            "App tự kiểm tra bản mới khi mở và 6 giờ một lần. Có bản mới thì "
+            "hiện thông báo ở góc màn hình, bấm Cập nhật ngay là xong.")
+        sub.setWordWrap(True)
+        sub.setProperty("role", "muted")
+        lay.addWidget(sub)
+        row = QtWidgets.QHBoxLayout()
+        row.setSpacing(10)
+        ver = QtWidgets.QLabel("Đang dùng bản %s" % theme.APP_VERSION)
+        ver.setStyleSheet("font-weight:600;")
+        row.addWidget(ver)
+        self._upd_status = QtWidgets.QLabel("")
+        row.addWidget(self._upd_status)
+        row.addStretch(1)
+        btn = QtWidgets.QPushButton("Kiểm tra cập nhật")
+        btn.setStyleSheet(theme.qss_secondary_btn())
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.clicked.connect(self._ask_update)
+        self._upd_btn = btn
+        row.addWidget(btn)
+        lay.addLayout(row)
+        return frame
+
+    def _ask_update(self):
+        self._upd_btn.setEnabled(False)
+        self._upd_btn.setText("Đang kiểm tra…")
+        self.checkUpdateRequested.emit()
+
+    def set_update_status(self, info, err):
+        """Called by the controller when a check finishes."""
+        try:
+            self._upd_btn.setEnabled(True)
+            self._upd_btn.setText("Kiểm tra cập nhật")
+            if info:
+                text, fg, bg = "Có bản %s" % info["version"], theme.ACCENT_HOVER, theme.ACCENT_SOFT
+            elif err:
+                text, fg, bg = "Chưa kiểm tra được", theme.WARN, theme.WARN_BG
+            else:
+                text, fg, bg = "Mới nhất", theme.SUCCESS, theme.SUCCESS_BG
+            self._upd_status.setText(text)
+            self._upd_status.setToolTip(err or "")
+            self._upd_status.setStyleSheet(
+                "color:%s;background:%s;font-size:12px;font-weight:600;"
+                "padding:3px 10px;border-radius:10px;" % (fg, bg))
+        except Exception:
+            pass
 
     def _build_ocr(self):
         """Mode 7 (Quét lấy chữ / OCR) — OpenRouter API key + model. The key is
@@ -622,6 +714,7 @@ class SettingsWindow(QtWidgets.QWidget):
             pass
         self.raise_()
         self.activateWindow()
+        theme.pop_in(self)
 
     def closeEvent(self, event):
         try:

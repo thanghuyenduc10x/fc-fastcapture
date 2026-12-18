@@ -54,8 +54,18 @@ git add app/ && git commit -m "vX.Y: <1 câu changelog>"
 git push                                   # CI tự build FC-FastCapture-Windows.exe
 cd app && ./build.sh && ./build-intel.sh   # 2 bản .dmg (arm64 + Intel)
 ```
-- Tạo release MỚI vX.Y (giữ bản cũ làm **đường lùi**), đính 3 asset:
-  `FC-FastCapture.dmg` · `FC-FastCapture-Intel.dmg` · `FC-FastCapture-Windows.exe`.
+- Ký gói cập nhật trong app (từ v1.7; khoá riêng `~/.fc-fastcapture/updater-key.pem`, tải `FC-FastCapture-Windows.exe` từ CI về trước):
+  ```
+  cd app && .venv/bin/python phat-hanh-cap-nhat.py ky --version X.Y.Z --notes "<1–2 câu cho người dùng>" \
+    --mac-arm dist/FC-FastCapture-mac-arm64.zip --mac-intel dist-intel/FC-FastCapture-mac-x86_64.zip \
+    --win <đường dẫn>/FC-FastCapture-Windows.exe
+  ```
+- Tạo release MỚI vX.Y.Z (giữ bản cũ làm **đường lùi**, đặt **Latest**), đính 6 asset:
+  `FC-FastCapture.dmg` · `FC-FastCapture-Intel.dmg` · `FC-FastCapture-Windows.exe` (tải tay)
+  · `FC-FastCapture-mac-arm64.zip` · `FC-FastCapture-mac-x86_64.zip` · `latest.json` (cập nhật trong app).
+  Tag phải đúng `vX.Y.Z` vì URL trong latest.json trỏ vào tag đó.
+- App đang chạy bản ≥ 1.7 thấy thẻ "Có bản mới" trong ≤ 10 giây sau khi mở (hoặc ≤ 6 giờ nếu đang mở) → "Cập nhật ngay".
+  Đổi `version` mà quên đổi `APP_VERSION` trong theme.py = app cài xong vẫn tưởng bản cũ → báo cập nhật mãi. Kiểm 2 chỗ khớp nhau.
 - Landing dùng link `/releases/latest/` → tự trỏ bản mới, KHÔNG cần sửa web.
 - Verify: `curl -sIL .../releases/latest/download/<asset>` → redirect về vX.Y, HTTP 200.
 
@@ -73,6 +83,9 @@ cd app && ./build.sh && ./build-intel.sh   # 2 bản .dmg (arm64 + Intel)
 - **Đường dẫn dự án có DẤU CÁCH** ("10X-App Vibe Coding/…") làm `build-intel.sh` vỡ: `$ICON_FLAG` không quote → `$(pwd)/…/FC.icns` tách thành nhiều tham số → "pyinstaller: error: unrecognized arguments: main.py" (dính khi build v1.5). Fix: dùng MẢNG bash `ICON_ARGS=(--icon "$path")` + `"${ICON_ARGS[@]}"`. Quy tắc: mọi biến chứa path phải quote; ưu tiên thư mục dự án KHÔNG dấu cách.
 - **File workflow** (`.github/workflows/`) đẩy qua **Git Data API** (Contents API chặn nếu thiếu scope `workflow`). *(Repo local giờ là clone chuẩn → `git push` thường là đủ.)*
 - **Chữ ký macOS cố định** ("FC-FastCapture Dev (10XLifeOS)", keychain `fc-codesign.keychain-db`) → giữ quyền TCC qua các build; đổi chữ ký = reset quyền người dùng.
+  - 19/12/2026 keychain cũ mất khỏi máy, không có bản sao → tạo chứng chỉ MỚI (SHA-1 `6EB03067…`), mọi máy phải bật lại 2 quyền đúng một lần khi lên 1.7.0. Bản sao lưu nay ở `~/.fc-fastcapture/` (`fc-codesign.p12` + `fc-codesign.password`, cùng khoá ký cập nhật `updater-key.pem`). **Sao lưu cả thư mục này ra ngoài máy.**
+  - Khôi phục trên máy mới: `security create-keychain -p fcsign10x ~/Library/Keychains/fc-codesign.keychain-db` → `security import ~/.fc-fastcapture/fc-codesign.p12 -k <kc> -P "$(cat ~/.fc-fastcapture/fc-codesign.password)" -T /usr/bin/codesign` → `security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k fcsign10x <kc>`.
+  - Keychain PHẢI nằm trong danh sách dò của user (`security list-keychains -d user -s ~/Library/Keychains/login.keychain-db <kc>`), nếu không codesign báo "no identity found" và build.sh lặng lẽ lùi về ad-hoc (dòng "⚠ fallback ad-hoc").
 - **DPI Windows**: overlay trả toạ độ *logical*, mss nhận *physical* → phải map qua `capture.logical_rect_to_physical` / crop từ ảnh freeze. Test ở 100/125/150%.
 - Cài .app xong: `lsregister -f /Applications/FC-FastCapture.app` (Spotlight thấy).
 - **CI trên `windows-latest`: run-step mặc định là POWERSHELL** — cú pháp biến bash `"$VAR"` nở thành chuỗi RỖNG không báo lỗi (dính 3 lần: `gh release upload "$GITHUB_REF_NAME"` → "release not found"). Luôn dùng `${{ github.x }}` expression (thay thế trước khi shell chạy) hoặc `$env:VAR`.

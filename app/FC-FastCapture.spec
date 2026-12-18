@@ -2,7 +2,7 @@
 from PyInstaller.utils.hooks import collect_submodules
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [('assets/fonts', 'assets/fonts')]
 binaries = []
 hiddenimports = ['Quartz', 'AppKit', 'Foundation', 'ApplicationServices', 'objc']
 hiddenimports += collect_submodules('imageio')

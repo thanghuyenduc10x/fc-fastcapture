@@ -64,6 +64,7 @@ python -m PyInstaller \
   --collect-submodules imageio \
   --collect-submodules mss \
   --collect-all imageio_ffmpeg \
+  --add-data "$(pwd)/assets/fonts:assets/fonts" \
   main.py
 
 if [ ! -d "$APP" ]; then
@@ -108,6 +109,10 @@ else
 fi
 
 echo "▸ Tạo DMG cài đặt…"
+echo "▸ Gói cập nhật trong app (.zip giữ nguyên chữ ký)…"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "dist/FC-FastCapture-mac-arm64.zip" \
+  && echo "  ✓ dist/FC-FastCapture-mac-arm64.zip"
+
 STAGE="dist/.dmg_stage"
 rm -rf "$STAGE" "$DMG"
 mkdir -p "$STAGE"

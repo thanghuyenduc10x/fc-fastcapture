@@ -64,6 +64,7 @@ $X "$PYX" -m PyInstaller \
   --collect-submodules imageio \
   --collect-submodules mss \
   --collect-all imageio_ffmpeg \
+  --add-data "$(pwd)/assets/fonts:assets/fonts" \
   main.py
 
 [ -d "$APP" ] || { echo "✕ PyInstaller không tạo được .app"; exit 1; }
@@ -95,6 +96,10 @@ else
 fi
 
 echo "▸ Tạo DMG…"
+echo "▸ Gói cập nhật trong app (.zip giữ nguyên chữ ký)…"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/FC-FastCapture-mac-x86_64.zip" \
+  && echo "  ✓ $DIST/FC-FastCapture-mac-x86_64.zip"
+
 STAGE="$DIST/.stage"; rm -rf "$STAGE" "$DMG"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "FC-FastCapture (Intel)" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null

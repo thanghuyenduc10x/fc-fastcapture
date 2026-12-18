@@ -22,6 +22,7 @@ from PyQt6 import QtCore, QtGui, QtWidgets
 
 import capture
 import stitch
+import theme
 
 TICK_MS = 280          # nhịp: chụp 1 khung rồi cuộn 1 nấc
 SCROLL_PX = 140        # px cuộn mỗi nhịp (đều, không momentum)
@@ -113,8 +114,9 @@ class _HintChip(QtWidgets.QWidget):
         self.lbl = QtWidgets.QLabel("▼ đang cuộn · 0 khung · click chuột để dừng")
         lay.addWidget(self.lbl)
         self.setStyleSheet(
-            "QWidget{background:#12123A;border:1px solid #C96028;border-radius:11px}"
-            "QLabel{color:#DDDDF0;font-size:12px;font-weight:600;border:0}")
+            "QWidget{background:%s;border:1px solid %s;border-radius:8px}"
+            "QLabel{color:%s;font-size:12px;font-weight:600;border:0}"
+            % (theme.PANEL, theme.PANEL_BORDER, theme.TEXT_PRIMARY))
         x, y, w, h = region
         g = QtGui.QGuiApplication.primaryScreen().geometry()
         self.adjustSize()

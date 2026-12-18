@@ -245,17 +245,16 @@ class SelectionOverlay(QtWidgets.QWidget):
                 ok.clicked.connect(self._confirm_current)
                 lay.addWidget(ok)
 
-            cancel = QtWidgets.QPushButton("✕  Huỷ", box)
+            cancel = QtWidgets.QPushButton("Huỷ", box)
             cancel.setCursor(Qt.CursorShape.PointingHandCursor)
             cancel.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             cancel.setStyleSheet(
-                "QPushButton{background:rgba(18,18,58,0.94);color:%s;"
+                "QPushButton{background:%s;color:%s;"
                 "border:1px solid %s;border-radius:6px;padding:9px 16px;"
-                "font-weight:700;}"
-                "QPushButton:hover{background:%s;color:#FFFFFF;"
-                "border:1px solid %s;}"
-                % (theme.TEXT_PRIMARY, theme.SECONDARY_BORDER,
-                   theme.ACCENT, theme.ACCENT))
+                "font-weight:600;}"
+                "QPushButton:hover{background:%s;border:1px solid %s;}"
+                % (theme.PANEL, theme.TEXT_PRIMARY, theme.SECONDARY_BORDER,
+                   theme.CONTROL, theme.CONTROL_BORDER))
             cancel.clicked.connect(self._abort)
             lay.addWidget(cancel)
 

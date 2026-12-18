@@ -384,11 +384,11 @@ class StopButton(QtWidgets.QWidget):
         # Use the brand accent primary look but force a clear "stop red" so the
         # action reads unmistakably (still brand-consistent radius/padding).
         self._btn.setStyleSheet(
-            "QPushButton{background:#E04545;color:%s;border:none;"
+            "QPushButton{background:%s;color:%s;border:1px solid %s;"
             "border-radius:%dpx;padding:8px 18px;font-weight:600;}"
-            "QPushButton:hover{background:#F05555;}"
-            "QPushButton:pressed{background:#C03A3A;}"
-            % (theme.TEXT_PRIMARY, theme.RADIUS_BUTTON))
+            "QPushButton:hover,QPushButton:pressed{background:#8f1f18;"
+            "border-color:#8f1f18;}"
+            % (theme.DANGER, theme.ON_ACCENT, theme.DANGER, theme.RADIUS_BUTTON))
         self._btn.clicked.connect(self._on_click)
         row.addWidget(self._btn)
 
@@ -699,6 +699,7 @@ class GifResultWindow(QtWidgets.QWidget):
             pass
         self.raise_()
         self.activateWindow()
+        theme.pop_in(self)
 
     def closeEvent(self, event):
         if self._movie is not None:

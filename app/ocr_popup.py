@@ -68,7 +68,7 @@ class OcrResultPopup(QtWidgets.QDialog):
         root.addWidget(title)
 
         # Status line (spinner / error). Shown while loading, hidden on success.
-        self.status = QtWidgets.QLabel("⏳ Đang đọc chữ trong ảnh…")
+        self.status = QtWidgets.QLabel("Đang đọc chữ trong ảnh…")
         self.status.setProperty("role", "secondary")
         self.status.setWordWrap(True)
         root.addWidget(self.status)
@@ -79,12 +79,12 @@ class OcrResultPopup(QtWidgets.QDialog):
         self.edit.setStyleSheet(
             "QTextEdit{background:%s;color:%s;border:1px solid %s;"
             "border-radius:%dpx;padding:8px;}"
-            % (theme.CONTROL, theme.TEXT_PRIMARY, theme.SECONDARY_BORDER,
+            % (theme.PANEL, theme.TEXT_PRIMARY, theme.CONTROL_BORDER,
                theme.RADIUS_BUTTON))
         self.edit.setVisible(False)
         root.addWidget(self.edit)
 
-        hint = QtWidgets.QLabel("⌘↵ Sao chép & đóng  ·  bôi chọn để lấy một "
+        hint = QtWidgets.QLabel("⌘↵ Sao chép và đóng  ·  bôi chọn để lấy một "
                                 "phần  ·  Esc đóng")
         hint.setProperty("role", "muted")
         root.addWidget(hint)
@@ -100,10 +100,11 @@ class OcrResultPopup(QtWidgets.QDialog):
         close_btn.setProperty("variant", "secondary")
         close_btn.setStyleSheet(theme.qss_secondary_btn())
         close_btn.clicked.connect(self.close)
-        self.copy_btn = QtWidgets.QPushButton("Sao chép & đóng")
+        self.copy_btn = QtWidgets.QPushButton("Sao chép và đóng")
         self.copy_btn.setStyleSheet(theme.qss_primary_btn())
         self.copy_btn.clicked.connect(self._copy_and_close)
         self.copy_btn.setEnabled(False)
+        theme.hover_lift(self.copy_btn)
         btns.addWidget(self.retry_btn)
         btns.addWidget(close_btn)
         btns.addWidget(self.copy_btn)
@@ -115,6 +116,7 @@ class OcrResultPopup(QtWidgets.QDialog):
         self.show()
         self.raise_()
         self.activateWindow()
+        theme.pop_in(self)
         # Accessory (menu-bar) app doesn't auto-activate → no keyboard without
         # this (same reason the editor/settings do it).
         try:
@@ -132,7 +134,7 @@ class OcrResultPopup(QtWidgets.QDialog):
         self.edit.setVisible(False)
         self.status.setVisible(True)
         self.status.setStyleSheet("")
-        self.status.setText("⏳ Đang đọc chữ trong ảnh…")
+        self.status.setText("Đang đọc chữ trong ảnh…")
         self._worker = OcrWorker(self._img, self._key, self._model, self)
         self._worker.done.connect(self._on_done)
         self._worker.failed.connect(self._on_failed)

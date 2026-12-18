@@ -43,7 +43,12 @@ check("Tất cả .py biên dịch (py_compile)", t_compile)
 
 def t_theme():
     import theme
-    assert theme.ACCENT == "#C96028"                 # brand accent (fixed)
+    assert theme.ACCENT == "#a84f20"                 # 10X accent (fixed)
+    assert theme.BG == "#faf8f4"                     # 10X cream page (light only)
+    import os
+    fonts = os.listdir(os.path.join("assets", "fonts"))
+    assert any(x.startswith("Fraunces") for x in fonts)
+    assert any(x.startswith("BeVietnamPro") for x in fonts)
     assert theme.BG.startswith("#") and len(theme.BG) == 7
     assert theme.PANEL.startswith("#") and len(theme.PANEL) == 7
     assert "LifeOS" in theme.SIGNATURE and "Thắng Huyền Đức" in theme.SIGNATURE
@@ -282,6 +287,106 @@ def t_winsetup():
     d = winsetup._install_dir()
     assert d.endswith(os.path.join("Programs", "FC-FastCapture")), d
 check("winsetup: no-op an toàn non-Win + install dir đúng khuôn", t_winsetup)
+
+def t_updater():
+    """Cập nhật trong app: khoá THỬ tạo tạm, máy chủ cục bộ 127.0.0.1."""
+    import base64, hashlib, http.server, json, os, tempfile, threading
+    import importlib, updater, theme
+    importlib.reload(updater)
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    assert updater.parse_version("v1.7.0") == (1, 7, 0)
+    assert updater.parse_version("1.6") == (1, 6, 0)
+    assert updater.is_newer("1.10.0", "1.9.9") and not updater.is_newer("1.6.1", "1.6.1")
+    assert updater.platform_key() in ("darwin-aarch64", "darwin-x86_64", "windows-x86_64")
+    priv = Ed25519PrivateKey.generate()
+    pub = base64.b64encode(priv.public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
+    root = tempfile.mkdtemp(prefix="fc-upd-test-")
+    pkg = os.path.join(root, "goi.zip")
+    with open(pkg, "wb") as f:
+        f.write(os.urandom(300000))
+    sha = hashlib.sha256(open(pkg, "rb").read()).hexdigest()
+    plat = updater.platform_key()
+    newv = "99.0.0"
+
+    class H(http.server.SimpleHTTPRequestHandler):
+        def __init__(s, *a, **k):
+            super().__init__(*a, directory=root, **k)
+        def log_message(s, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = "http://127.0.0.1:%d" % srv.server_address[1]
+
+    def manifest(version, sig_for=None):
+        sig = priv.sign(updater.signed_message(sig_for or version, plat, sha))
+        with open(os.path.join(root, "latest.json"), "w") as f:
+            json.dump({"version": version, "notes": "Ghi chú thử",
+                       "platforms": {plat: {"url": base + "/goi.zip", "sha256": sha,
+                                            "size": 300000,
+                                            "signature": base64.b64encode(sig).decode()}}}, f)
+    try:
+        os.environ["FC_UPDATE_URL"] = base + "/latest.json"
+        manifest(theme.APP_VERSION)
+        assert updater.check() is None                       # same version → nothing
+        manifest(newv)
+        info = updater.check()
+        assert info and info["version"] == newv and info["notes"] == "Ghi chú thử"
+        seen = []
+        path = updater.download(info, progress=lambda d, t: seen.append(d), pubkey_b64=pub)
+        assert open(path, "rb").read() == open(pkg, "rb").read() and seen[-1] == 300000
+        updater.cleanup(path)
+        # Chữ ký của bản khác → từ chối, không tải.
+        manifest(newv, sig_for="98.0.0")
+        try:
+            updater.download(updater.check(), pubkey_b64=pub); assert False
+        except updater.UpdateError as e:
+            assert "chữ ký" in str(e)
+        # Gói bị tráo sau khi ký → SHA lệch → từ chối.
+        manifest(newv)
+        info = updater.check()
+        with open(pkg, "ab") as f:
+            f.write(b"x")
+        try:
+            updater.download(info, pubkey_b64=pub); assert False
+        except updater.UpdateError as e:
+            assert "hỏng" in str(e)
+        # Khoá khác → từ chối.
+        other = base64.b64encode(Ed25519PrivateKey.generate().public_key().public_bytes(
+            serialization.Encoding.Raw, serialization.PublicFormat.Raw)).decode()
+        try:
+            updater.download(info, pubkey_b64=other); assert False
+        except updater.UpdateError:
+            pass
+        # http tới máy khác bị chặn.
+        os.environ["FC_UPDATE_URL"] = "http://example.com/latest.json"
+        try:
+            updater.check(); assert False
+        except updater.UpdateError as e:
+            assert "https" in str(e)
+        assert not updater.can_self_install()               # bản dev: không tự cài
+    finally:
+        os.environ.pop("FC_UPDATE_URL", None)
+        srv.shutdown()
+        import shutil; shutil.rmtree(root, ignore_errors=True)
+check("Updater: check + tải + chữ ký + chặn gói tráo/khoá lạ/http", t_updater)
+
+def t_update_ui():
+    import update_ui
+    info = {"version": "99.0.0", "current": "1.7.0", "notes": "Ghi chú", "date": "",
+            "url": "https://x/y.zip", "sha256": "0" * 64, "signature": "", "size": 52428800,
+            "platform": "darwin-aarch64"}
+    w = update_ui.UpdateWindow(info)
+    for st in ("available", "downloading", "installing"):
+        w._show_state(st)
+    w._show_state("error", "thử")
+    w._start()                                   # bản dev → báo lỗi, không tải
+    assert w._worker is None and "mã nguồn" in w.body.text()
+    m = update_ui.UpdateManager(quit_cb=lambda: None)
+    m._on_checked(None, "")
+    assert m.pending is None
+check("Updater UI: thẻ cập nhật 4 trạng thái + manager", t_update_ui)
 
 print("\n════════════════════════════════════")
 print("  KẾT QUẢ:  \033[92m%d PASS\033[0m · \033[91m%d FAIL\033[0m" % (PASS, FAIL))

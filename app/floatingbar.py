@@ -103,7 +103,7 @@ class FloatingBar(QtWidgets.QWidget):
         # Soft accent glow under the panel for a floating, premium feel.
         # Best-effort — graphics effects must never break the bar.
         try:
-            theme.apply_glow(self._panel, blur=26, dy=8, alpha=90)
+            theme.apply_glow(self._panel)
         except Exception:
             pass
 
@@ -113,10 +113,10 @@ class FloatingBar(QtWidgets.QWidget):
 
         # Left: tiny "FC" logo mark in ACCENT using the bold heading font.
         logo = QtWidgets.QLabel("FC", self._panel)
-        logo.setFont(theme.heading_font(14, 800))
+        logo.setFont(theme.brand_font(13))
         logo.setStyleSheet(
-            "QLabel{color:#FFFFFF;padding:5px 9px;border-radius:8px;"
-            "background:%s;}" % theme.ACCENT
+            "QLabel{color:%s;padding:5px 8px;border-radius:6px;"
+            "background:%s;}" % (theme.ON_ACCENT, theme.ACCENT)
         )
         logo.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         row.addWidget(logo)
@@ -126,7 +126,7 @@ class FloatingBar(QtWidgets.QWidget):
         sep.setFrameShape(QtWidgets.QFrame.Shape.VLine)
         sep.setFixedWidth(1)
         sep.setStyleSheet(
-            "background:%s;border:none;margin:5px 4px;" % theme.SECONDARY_BORDER
+            "background:%s;border:none;margin:5px 4px;" % theme.PANEL_BORDER
         )
         sep.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         row.addWidget(sep)
@@ -143,8 +143,9 @@ class FloatingBar(QtWidgets.QWidget):
             btn.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             # Crisp vector icon for each capture mode (premium, no plain text).
             try:
-                pm = theme.mode_icon(n, 24)
-                btn.setIcon(QtGui.QIcon(pm))
+                pm = theme.mode_icon(n, 24, theme.TEXT_SECONDARY)
+                hov = theme.mode_icon(n, 24, theme.ACCENT, theme.ACCENT_FILL)
+                theme.icon_hover(btn, pm, hov)
                 btn.setIconSize(QtCore.QSize(24, 24))
             except Exception:
                 # Fall back to the original numeric label if icons fail.
@@ -160,7 +161,7 @@ class FloatingBar(QtWidgets.QWidget):
         sep2.setFrameShape(QtWidgets.QFrame.Shape.VLine)
         sep2.setFixedWidth(1)
         sep2.setStyleSheet(
-            "background:%s;border:none;margin:5px 4px;" % theme.SECONDARY_BORDER
+            "background:%s;border:none;margin:5px 4px;" % theme.PANEL_BORDER
         )
         sep2.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         row.addWidget(sep2)
@@ -193,6 +194,7 @@ class FloatingBar(QtWidgets.QWidget):
             # Restore the remembered position (e.g. after a hide/show cycle).
             self.move(self._last_pos)
 
+        was_visible = self.isVisible()
         self.show()
         self.raise_()
         try:
@@ -201,6 +203,8 @@ class FloatingBar(QtWidgets.QWidget):
             pass
         self._pin_all_spaces()
         self._clear_hover()
+        if not was_visible:
+            theme.pop_in(self, dy=-8)
 
     def _clear_hover(self):
         """Clear any stuck :hover highlight on the buttons.

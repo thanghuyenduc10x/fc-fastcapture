@@ -136,7 +136,7 @@ def make_tray_icon():
         pm.setDevicePixelRatio(2.0)
         pm.fill(Qt.GlobalColor.transparent)
         p = QtGui.QPainter(pm)
-        p.setFont(theme.heading_font(15, 800))
+        p.setFont(theme.brand_font(15))
         p.setPen(theme.qcolor(theme.ACCENT))
         p.drawText(QtCore.QRectF(0, 0, 36, 36),
                    int(Qt.AlignmentFlag.AlignCenter), "FC")
@@ -320,6 +320,7 @@ class PermissionWindow(QtWidgets.QWidget):
         root.setSpacing(theme.GAP)
 
         title = QtWidgets.QLabel("Cần cấp quyền để FC-FastCapture hoạt động")
+        title.setWordWrap(True)
         title.setProperty("role", "title")
         root.addWidget(title)
 
@@ -363,8 +364,9 @@ class PermissionWindow(QtWidgets.QWidget):
         cont.clicked.connect(self._continue)
         btns.addWidget(cont)
         btns.addStretch(1)
-        restart = QtWidgets.QPushButton("🔄  Khởi động lại app")
+        restart = QtWidgets.QPushButton("Khởi động lại app")
         restart.clicked.connect(restart_app)
+        theme.hover_lift(restart)
         btns.addWidget(restart)
         root.addLayout(btns)
 
@@ -405,9 +407,12 @@ class PermissionWindow(QtWidgets.QWidget):
         return card
 
     def _set_badge(self, label, ok):
-        label.setText("✓ Đã bật" if ok else "✕ Chưa bật")
-        label.setStyleSheet("color:%s;font-weight:700;"
-                            % (theme.SUCCESS if ok else theme.ACCENT))
+        label.setText("Đã bật" if ok else "Chưa bật")
+        label.setStyleSheet(
+            "color:%s;background:%s;font-weight:600;font-size:12px;"
+            "padding:3px 10px;border-radius:10px;"
+            % ((theme.SUCCESS, theme.SUCCESS_BG) if ok
+               else (theme.WARN, theme.WARN_BG)))
 
     def _refresh(self):
         screen_ok, access_ok = check_permissions()
@@ -416,8 +421,8 @@ class PermissionWindow(QtWidgets.QWidget):
         if "access" in self._badges:
             self._set_badge(self._badges["access"], access_ok)
         if screen_ok and access_ok:
-            self._intro.setText("✓ Đã đủ quyền! Bấm “Khởi động lại app” để áp dụng.")
-            self._intro.setStyleSheet("color:%s;font-weight:700;" % theme.SUCCESS)
+            self._intro.setText("Đã đủ quyền. Bấm “Khởi động lại app” để áp dụng.")
+            self._intro.setStyleSheet("color:%s;font-weight:600;" % theme.SUCCESS)
 
     def _continue(self):
         try:
@@ -468,6 +473,13 @@ class Controller(QtCore.QObject):
         self._tap_src = None
         self._tap_cb = None        # strong ref to the tap callback
 
+        # In-app updates (v1.7): background check → corner card → install.
+        import update_ui
+        self.updates = update_ui.UpdateManager(quit_cb=self.quit)
+        self.updates.availabilityChanged.connect(self._on_update_availability)
+        self.updates.checkFinished.connect(self._on_update_checked)
+        self._manual_update_check = False
+
         self._build_tray()
         self._register_hotkeys()
 
@@ -480,6 +492,10 @@ class Controller(QtCore.QObject):
         # Version header (disabled) so users can see which build they're on.
         _hdr = menu.addAction("FC-FastCapture  v%s" % theme.APP_VERSION)
         _hdr.setEnabled(False)
+        # "Có bản mới X — cập nhật" (hidden until a check finds one).
+        self._upd_action = menu.addAction("")
+        self._upd_action.setVisible(False)
+        self._upd_action.triggered.connect(self.updates.open_window)
         menu.addSeparator()
 
         # Map QAction → hotkey config-name so labels can be refreshed live
@@ -508,6 +524,7 @@ class Controller(QtCore.QObject):
         add("Settings", "", self.open_settings)
         add("Mở thư mục lưu", "", self.open_save_folder)
         add("Chọn lại thư mục lưu…", "", self.choose_save_folder)
+        add("Kiểm tra cập nhật", "", self.check_updates)
         menu.addSeparator()
         add("Thoát FC-FastCapture", "", self.quit)
 
@@ -1453,8 +1470,39 @@ class Controller(QtCore.QObject):
          self.mode6, self.mode7, self.mode8][n]()
 
     # ── settings / misc ──────────────────────────────────────────────────
+    # ── updates ──────────────────────────────────────────────────────────
+    def check_updates(self):
+        """Manual check (menu / Settings): always reports the outcome."""
+        self._manual_update_check = True
+        self.updates.check(silent=False)
+
+    def _on_update_availability(self, info):
+        try:
+            if info:
+                self._upd_action.setText("Có bản mới %s — cập nhật" % info["version"])
+                self._upd_action.setVisible(True)
+            else:
+                self._upd_action.setVisible(False)
+        except Exception:
+            pass
+
+    def _on_update_checked(self, info, err):
+        manual, self._manual_update_check = self._manual_update_check, False
+        try:
+            if self.settings is not None:
+                self.settings.set_update_status(info, err)
+        except Exception:
+            pass
+        if not manual or info is not None:
+            return          # new version → the corner card already opened
+        if err:
+            show_toast("Không kiểm tra được cập nhật: " + err, ok=False)
+        else:
+            show_toast("Bạn đang dùng bản mới nhất (%s)" % theme.APP_VERSION)
+
     def open_settings(self):
         self.settings = SettingsWindow(self.cfg)
+        self.settings.checkUpdateRequested.connect(self.check_updates)
         self.settings.saved.connect(self._after_settings)
         self.settings.closed.connect(self._resume_tap)
         # Suspend global hotkeys while Settings is open so recording a new combo
@@ -1489,6 +1537,7 @@ class Controller(QtCore.QObject):
         self.perm_win.show()
         self.perm_win.raise_()
         self.perm_win.activateWindow()
+        theme.pop_in(self.perm_win)
         if platform_backend.MENUBAR_MODE:
             # Accessory app doesn't auto-activate → the first-run permission
             # window would open UNFOCUSED behind other apps. Force it forward
@@ -1552,6 +1601,7 @@ def main():
     # Show the floating bar on launch → immediate, visible proof the app is
     # running (plus a quick toast). The bar is draggable + hideable.
     controller.open_bar()
+    controller.updates.start()
     # Windows: self-install on first run (Start Menu + %LOCALAPPDATA%\Programs)
     # so quitting from the tray never means "mất app, phải cài lại"; also makes
     # the autolaunch Run key point at a path that survives Downloads cleanup.

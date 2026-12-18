@@ -216,8 +216,8 @@ class _StepItem(_Item):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(theme.qcolor(self.color))
         painter.drawEllipse(QtCore.QPointF(cx, cy), r, r)
-        painter.setPen(theme.qcolor("#FFFFFF"))
-        f = theme.number_font(max(8, int(r * 1.0)), 800)
+        painter.setPen(theme.qcolor(theme.ON_ACCENT))
+        f = theme.number_font(max(8, int(r * 1.0)), 700)
         painter.setFont(f)
         painter.drawText(QtCore.QRectF(cx - r, cy - r, r * 2, r * 2),
                          int(Qt.AlignmentFlag.AlignCenter), str(self.number))
@@ -397,8 +397,8 @@ class _Canvas(QtWidgets.QWidget):
         edit.setFont(font)
         fm = QtGui.QFontMetrics(font)
         edit.setStyleSheet(
-            "QLineEdit{background:rgba(20,20,26,0.92);border:1px solid %s;"
-            "border-radius:5px;color:%s;padding:1px 5px;}"
+            "QLineEdit{background:rgba(255,255,255,0.94);border:2px solid %s;"
+            "border-radius:6px;color:%s;padding:1px 5px;}"
             % (theme.ACCENT, self._editor.current_color()))
         edit.setFixedHeight(fm.height() + 10)
         edit.resize(140, fm.height() + 10)
@@ -530,14 +530,14 @@ class EditorWindow(QtWidgets.QWidget):
 
         panel = QtWidgets.QFrame(self)
         panel.setObjectName("panel")
-        # Bright accent border + accent glow so the editor stands out from the
-        # frozen screenshot behind it (esp. over a fullscreen app, where a
-        # subtle panel border blended into the background — "lẫn với màn hình").
+        # Firm control-grey border + a deep neutral dialog shadow so the editor
+        # still stands out from the frozen screenshot behind it (fix for
+        # "lẫn với màn hình") without an orange frame (10X: one accent only).
         panel.setStyleSheet(
-            "QFrame#panel{background-color:%s;border:2px solid %s;"
-            "border-radius:%dpx;}" % (theme.PANEL, theme.ACCENT,
-                                      theme.RADIUS_PANEL))
-        theme.apply_glow(panel, color=theme.ACCENT, blur=44, dy=0, alpha=210)
+            "QFrame#panel{background-color:%s;border:1px solid %s;"
+            "border-radius:%dpx;}" % (theme.PANEL, theme.CONTROL_BORDER,
+                                      theme.RADIUS_DIALOG))
+        theme.apply_glow(panel, blur=44, dy=12, alpha=110)
         outer.addWidget(panel)
 
         col = QtWidgets.QVBoxLayout(panel)
@@ -567,11 +567,11 @@ class EditorWindow(QtWidgets.QWidget):
     def _tool_btn_qss(self):
         return (
             "QPushButton{background:transparent;border:1px solid transparent;"
-            "border-radius:8px;}"
-            "QPushButton:hover{background:rgba(201,96,40,0.16);"
-            "border:1px solid rgba(201,96,40,0.45);}"
+            "border-radius:%dpx;}"
+            "QPushButton:hover{background:%s;}"
             "QPushButton:checked{background:%s;border:1px solid %s;}"
-            % (theme.ACCENT, theme.ACCENT))
+            % (theme.RADIUS_BUTTON, theme.CONTROL, theme.ACCENT_TINT,
+               theme.ACCENT))
 
     def _icon_button(self, name, tip, checkable):
         btn = QtWidgets.QPushButton()
@@ -581,6 +581,9 @@ class EditorWindow(QtWidgets.QWidget):
         btn.setFixedSize(44, 42)
         btn.setStyleSheet(self._tool_btn_qss())
         btn.setIcon(QtGui.QIcon(theme.tool_icon(name, 26, theme.TEXT_SECONDARY)))
+        if not checkable:   # undo / redo: accent icon while hovered
+            theme.icon_hover(btn, theme.tool_icon(name, 26, theme.TEXT_SECONDARY),
+                             theme.tool_icon(name, 26, theme.ACCENT))
         btn.setIconSize(QSize(26, 26))
         return btn
 
@@ -595,10 +598,9 @@ class EditorWindow(QtWidgets.QWidget):
         if self._mode_label:
             chip = QtWidgets.QLabel(self._mode_label)
             chip.setStyleSheet(
-                "QLabel{color:%s;background:rgba(201,96,40,0.15);"
-                "border:1px solid rgba(201,96,40,0.50);border-radius:7px;"
-                "padding:4px 10px;font-family:'%s';font-weight:700;font-size:11px;}"
-                % (theme.ACCENT, theme.family("number")))
+                "QLabel{color:%s;background:%s;border:none;border-radius:10px;"
+                "padding:3px 10px;font-family:'%s';font-weight:600;font-size:12px;}"
+                % (theme.ACCENT_HOVER, theme.ACCENT_SOFT, theme.family("body")))
             row.addWidget(chip)
             row.addSpacing(2)
 
@@ -661,7 +663,7 @@ class EditorWindow(QtWidgets.QWidget):
 
         row.addStretch(1)
 
-        cancel_btn = QtWidgets.QPushButton("✕ Huỷ")
+        cancel_btn = QtWidgets.QPushButton("Huỷ")
         cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         cancel_btn.setStyleSheet(theme.qss_secondary_btn())
         cancel_btn.setFixedHeight(40)
@@ -724,8 +726,10 @@ class EditorWindow(QtWidgets.QWidget):
             sel = (cval == self._color)
             border = theme.TEXT_PRIMARY if sel else theme.SECONDARY_BORDER
             sw.setStyleSheet(
-                "QPushButton{background:%s;border:2px solid %s;border-radius:12px;}"
-                % (cval, border))
+                "QPushButton{background:%s;border:2px solid %s;border-radius:12px;"
+                "padding:0;min-width:20px;max-width:20px;min-height:20px;max-height:20px;}"
+                "QPushButton:hover{border-color:%s;}"
+                % (cval, border, theme.ACCENT_FILL if not sel else border))
 
     def _set_width(self, w):
         self._width = w
@@ -848,6 +852,7 @@ class EditorWindow(QtWidgets.QWidget):
         self.show()
         self.raise_()
         self.activateWindow()
+        theme.pop_in(self, dy=0, ms=theme.MOTION_FAST)
 
     def place_canvas_over(self, gx, gy):
         """Position the window so the CANVAS (frozen screenshot) lands exactly on

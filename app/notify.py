@@ -70,7 +70,7 @@ class Toast(QtWidgets.QWidget):
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(_AUTO_CLOSE_MS)
-        self._timer.timeout.connect(self.close)
+        self._timer.timeout.connect(self._fade_out_close)
 
     # ── construction ─────────────────────────────────────────────────────
     def _build_ui(self):
@@ -79,7 +79,7 @@ class Toast(QtWidgets.QWidget):
         try:
             # Status color drives the accent dot / edge bar / badge.
             # Always brand orange (consistent) — ✓ / ✕ glyph shows success/error.
-            status = theme.ACCENT
+            status = theme.SUCCESS if self._ok else theme.DANGER
 
             # Outer transparent margin lets the drop shadow / glow breathe.
             outer = QtWidgets.QVBoxLayout(self)
@@ -132,7 +132,7 @@ class Toast(QtWidgets.QWidget):
 
             # Premium accent glow on the panel for a floating, lifted feel.
             try:
-                theme.apply_glow(panel, color=status, blur=34, dy=8, alpha=160)
+                theme.apply_glow(panel)
             except Exception:
                 pass
 
@@ -197,19 +197,49 @@ class Toast(QtWidgets.QWidget):
         """Gentle fade-in on window opacity. Best-effort; never affects the 2s
         lifetime (the auto-close timer runs independently)."""
         try:
+            if theme.reduce_motion():
+                self.setWindowOpacity(1.0)
+                return
             self.setWindowOpacity(0.0)
-            anim = QtCore.QPropertyAnimation(self, b"windowOpacity", self)
+            group = QtCore.QParallelAnimationGroup(self)
+            anim = QtCore.QPropertyAnimation(self, b"windowOpacity", group)
             anim.setDuration(_FADE_MS)
             anim.setStartValue(0.0)
             anim.setEndValue(1.0)
             anim.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
-            self._fade = anim
-            anim.start()
+            group.addAnimation(anim)
+            end = self.pos()
+            rise = QtCore.QPropertyAnimation(self, b"pos", group)
+            rise.setDuration(_FADE_MS + 60)
+            rise.setStartValue(end + QtCore.QPoint(0, 14))
+            rise.setEndValue(end)
+            rise.setEasingCurve(QtCore.QEasingCurve.Type.OutBack)
+            group.addAnimation(rise)
+            self._fade = group
+            group.start()
         except Exception:
             try:
                 self.setWindowOpacity(1.0)
             except Exception:
                 pass
+
+    def _fade_out_close(self):
+        """Fade to 0 then close. Close directly if motion is reduced or the
+        animation cannot start (the 2x watchdog still guards the lifetime)."""
+        try:
+            if theme.reduce_motion():
+                self.close()
+                return
+            anim = QtCore.QPropertyAnimation(self, b"windowOpacity", self)
+            anim.setDuration(_FADE_MS)
+            anim.setStartValue(self.windowOpacity())
+            anim.setEndValue(0.0)
+            anim.setEasingCurve(QtCore.QEasingCurve.Type.InCubic)
+            anim.finished.connect(self.close)
+            self._fade = anim
+            anim.start()
+        except Exception:
+            self.close()
 
     def closeEvent(self, event):
         """Remove our strong reference so the widget can be GC'd after close."""

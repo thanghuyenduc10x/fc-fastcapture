@@ -19,36 +19,59 @@ import os
 # Identity
 # ─────────────────────────────────────────────────────────────────────────────
 APP_NAME = "FC-FastCapture"
-APP_VERSION = "1.6.1"        # single source of truth — build scripts + About read this
+APP_VERSION = "1.7.0"        # single source of truth — build scripts + About read this
 BRAND = "10XLifeOS"
 SIGNATURE = "Dev by Thắng Huyền Đức · 10X-LifeOS.Com"
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Colors (the 10XLifeOS palette — exact brand values)
 # ─────────────────────────────────────────────────────────────────────────────
-# Apple-style neutral-dark palette (modern & simple) keeping the 10XLifeOS
-# orange accent. Backgrounds went from saturated navy → clean neutral charcoal
-# so the brand orange pops and the UI feels like a native macOS app.
-BG = "#16161A"               # App background (neutral near-black)
-PANEL = "#1F1F25"            # Panel / elevated surface
-CONTROL = "#2C2C33"          # secondary buttons / input fill
-PANEL_BORDER = "rgba(255,255,255,0.07)"
-SECONDARY_BORDER = "rgba(255,255,255,0.12)"
+# 10X BizOS Design System (light only). Values copied from its tokens.json:
+# cream page, white cards with a hairline border, ONE terracotta accent.
+# accent-fill (#c96028) is for small marks only, never for text.
+BG = "#faf8f4"               # bg: page / window background (cream)
+PANEL = "#ffffff"            # card: panels, bars, popups
+CONTROL = "#f4f2ee"          # inset: secondary-button fill, wells, hover
+CONTROL_BORDER = "#868c98"   # control: input / checkbox borders (3.4:1)
+PANEL_BORDER = "#e0e3e8"     # line: card border, dividers
+SECONDARY_BORDER = "#d5d9e0" # border: secondary buttons, chips
 
-ACCENT = "#C96028"           # primary accent (brand)
-ACCENT_HOVER = "#D97538"     # hover lighten
-ACCENT_PRESSED = "#A84F20"   # pressed darken
+ACCENT = "#a84f20"           # accent: primary button, link, selected
+ACCENT_HOVER = "#8f421a"     # accent-hover: hover / pressed
+ACCENT_PRESSED = "#8f421a"
+ACCENT_FILL = "#c96028"      # accent-fill: dots, icon details only
+ACCENT_SOFT = "#f6e6da"      # accent-soft: "do now" fill, open chip
+ACCENT_TINT = "#fbefe8"      # accent-tint: selected nav / tool background
+ON_ACCENT = "#ffffff"        # text & icons on accent
+# Primary-button sheen: a quiet top-to-bottom shift around accent, with a
+# lighter top edge. White text stays >= 4.99:1 on the lightest stop.
+GLOSS_TOP = "#b05628"
+GLOSS_BOTTOM = "#a24b1e"
+GLOSS_EDGE = "#c4703f"
+GLOSS = ("qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+         f"stop:0 {GLOSS_TOP}, stop:1 {GLOSS_BOTTOM})")
+GLOSS_HOVER = ("qlineargradient(x1:0,y1:0,x2:0,y2:1,"
+               f"stop:0 #9a4a20, stop:1 {ACCENT_HOVER})")
 
-TEXT_PRIMARY = "#FFFFFF"
-TEXT_SECONDARY = "#9A9AA2"    # neutral secondary label (Apple-style gray)
-TEXT_MUTED = "#6A6A72"        # tertiary labels
+TEXT_PRIMARY = "#0f1729"      # ink
+TEXT_SECONDARY = "#1e2a44"    # ink-2: icons, nav items, descriptions
+TEXT_MUTED = "#5d6370"        # muted: hints, times, captions (6.0:1 on card)
 
-ANNOTATION = "#C96028"       # arrows / text / rect default
-SUCCESS = "#30D158"          # Apple system green
+NAVY = "#0f1729"             # max ONE navy surface per screen
+ON_NAVY = "#eef1f6"
+ON_NAVY_MUTED = "#a9b2c3"
+ACCENT_ON_NAVY = "#e89060"
 
-# Lighter accent tint (used sparingly). Shadows are now neutral, not glowing.
-ACCENT_LIGHT = "#E07A3E"
-ACCENT_GLOW = "#000000"      # soft neutral drop-shadow color (Apple-style)
+ANNOTATION = "#C96028"       # arrows / text / rect default (drawn ON images)
+SUCCESS = "#2c7349"          # ok
+SUCCESS_BG = "#e2f0e6"       # ok-bg
+WARN = "#7a5000"
+WARN_BG = "#fbefd5"
+DANGER = "#b3261e"
+DANGER_BG = "#fdecea"
+
+ACCENT_LIGHT = ACCENT_FILL
+ACCENT_GLOW = "#0f1729"      # neutral ink-tinted drop-shadow color
 
 # Annotation color swatches the editor offers (first = brand accent default).
 SWATCHES = ["#C96028", "#EF4444", "#FACC15", "#4ADE80",
@@ -66,8 +89,10 @@ SELECTION_BORDER = ACCENT
 # ─────────────────────────────────────────────────────────────────────────────
 # Geometry / spacing
 # ─────────────────────────────────────────────────────────────────────────────
-RADIUS_BUTTON = 6
-RADIUS_PANEL = 12
+RADIUS_BUTTON = 6            # radius-btn
+RADIUS_PANEL = 8             # radius-card
+RADIUS_DIALOG = 12           # radius-dialog
+TARGET_MIN = 44              # target-min (minimum hit area)
 PAD = 14                      # generous padding 12–16px
 PAD_SM = 10
 GAP = 10
@@ -78,17 +103,15 @@ TRANSITION = "0.2s"          # documented; Qt has no CSS transition but we keep
 # ─────────────────────────────────────────────────────────────────────────────
 # Font family preference stacks (first available wins, else Qt default)
 # ─────────────────────────────────────────────────────────────────────────────
-# Apple-first font stacks (SF Pro) for a native, modern feel; brand fonts kept
-# as fallbacks if SF Pro isn't present.
-HEADING_STACK = ["SF Pro Display", "SF Pro Text", ".AppleSystemUIFont",
-                 "Helvetica Neue", "Montserrat", "Arial"]
-BODY_STACK = ["SF Pro Text", ".AppleSystemUIFont", "Helvetica Neue",
-              "Be Vietnam Pro", "Arial"]
-NUMBER_STACK = ["SF Mono", "SF Pro Text", "Menlo", "Inter", "Helvetica Neue",
-                "Arial"]
+# 10X fonts, both with full Vietnamese diacritics. Bundled in assets/fonts so
+# every machine renders the same: Fraunces (weight 400 only) for page titles
+# and big numbers, Be Vietnam Pro for everything else (400 text, 500 nav,
+# 600 titles & buttons, 800 only for the brand word).
+HEADING_STACK = ["Fraunces", "Georgia", "Times New Roman"]
+BODY_STACK = ["Be Vietnam Pro", ".AppleSystemUIFont", "Segoe UI", "Arial"]
+NUMBER_STACK = BODY_STACK   # numbers use Be Vietnam Pro (tabular in QSS)
 
-# Optional bundled fonts directory (assets/fonts/*.ttf). Absent by default —
-# the app falls back to system families gracefully.
+# Bundled fonts directory (assets/fonts/*.ttf), registered by load_fonts().
 _FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                           "assets", "fonts")
 
@@ -131,10 +154,24 @@ def load_fonts():
         # qFatal (SIGABRT). Never touch it until the app exists.
         if QGuiApplication.instance() is None:
             return
+        loaded = 0
         if os.path.isdir(_FONTS_DIR):
             for fn in sorted(os.listdir(_FONTS_DIR)):
                 if fn.lower().endswith((".ttf", ".otf")):
-                    QFontDatabase.addApplicationFont(os.path.join(_FONTS_DIR, fn))
+                    if QFontDatabase.addApplicationFont(
+                            os.path.join(_FONTS_DIR, fn)) >= 0:
+                        loaded += 1
+        if loaded == 0:
+            # Build without assets/fonts (Windows CI): use the embedded copy.
+            try:
+                import base64
+                from PyQt6.QtCore import QByteArray
+                import fonts_embed
+                for _name, chunks in fonts_embed.FONTS.items():
+                    data = base64.b64decode("".join(chunks))
+                    QFontDatabase.addApplicationFontFromData(QByteArray(data))
+            except Exception:
+                pass
     except Exception:
         return
     _FONTS_LOADED = True
@@ -195,6 +232,8 @@ def font(role, size, weight=400, italic=False):
     weight: 100..900 CSS-style
     """
     from PyQt6.QtGui import QFont
+    if role == "heading":
+        weight = 400            # Fraunces is used at 400 only (10X rule)
     f = QFont(family(role), size)
     try:
         f.setWeight(_qweight(weight))
@@ -207,11 +246,16 @@ def font(role, size, weight=400, italic=False):
 
 
 # Convenience builders ----------------------------------------------------------
-def heading_font(size=18, weight=800):
+def heading_font(size=18, weight=400):
     return font("heading", size, weight)
 
 
-def body_font(size=13, weight=500):
+def brand_font(size=14):
+    """Be Vietnam Pro 800: only for the brand word / FC monogram."""
+    return font("body", size, 800)
+
+
+def body_font(size=13, weight=400):
     return font("body", size, weight)
 
 
@@ -223,11 +267,11 @@ def number_font(size=13, weight=500):
 # QSS — global application stylesheet + reusable component snippets
 # ─────────────────────────────────────────────────────────────────────────────
 def app_qss():
-    """Global stylesheet applied to the whole QApplication.
+    """Global stylesheet applied to the whole QApplication (10X light).
 
     Styles base widgets, primary/secondary/ghost buttons (selected via the
     'variant' dynamic property), inputs, checkboxes, labels (via the 'role'
-    dynamic property), scrollbars and tooltips — all from brand constants.
+    dynamic property), scrollbars and tooltips, all from brand constants.
     """
     return f"""
     * {{
@@ -244,71 +288,88 @@ def app_qss():
         border: 1px solid {PANEL_BORDER};
         border-radius: {RADIUS_PANEL}px;
     }}
+    QLabel {{ background: transparent; }}
 
     /* Primary button (accent) */
     QPushButton {{
-        background-color: {ACCENT};
-        color: {TEXT_PRIMARY};
-        border: none;
+        background: {GLOSS};
+        color: {ON_ACCENT};
+        border: 1px solid {ACCENT_HOVER};
+        border-top-color: {GLOSS_EDGE};
         border-radius: {RADIUS_BUTTON}px;
-        padding: 9px 16px;
+        padding: 9px 18px;
+        min-height: 24px;
         font-weight: 600;
     }}
-    QPushButton:hover {{ background-color: {ACCENT_HOVER}; }}
-    QPushButton:pressed {{ background-color: {ACCENT_PRESSED}; }}
-    QPushButton:disabled {{ background-color: {CONTROL}; color: {TEXT_MUTED}; }}
+    QPushButton:hover {{
+        background: {GLOSS_HOVER}; border-color: {ACCENT_HOVER};
+    }}
+    QPushButton:pressed {{
+        background: {ACCENT_HOVER}; border-color: {ACCENT_HOVER};
+        padding-top: 10px; padding-bottom: 8px;
+    }}
+    QPushButton:focus {{ border: 2px solid {ACCENT_HOVER}; }}
+    QPushButton:disabled {{
+        background-color: {CONTROL}; border-color: {PANEL_BORDER};
+        color: {TEXT_MUTED};
+    }}
 
-    /* Secondary button (subtle neutral fill, Apple-style) */
+    /* Secondary button (white with border) */
     QPushButton[variant="secondary"] {{
-        background-color: {CONTROL};
-        border: none;
+        background-color: {PANEL};
+        border: 1px solid {SECONDARY_BORDER};
         color: {TEXT_PRIMARY};
     }}
-    QPushButton[variant="secondary"]:hover {{ background-color: #3A3A43; }}
-    QPushButton[variant="secondary"]:pressed {{ background-color: #26262C; }}
+    QPushButton[variant="secondary"]:hover,
+    QPushButton[variant="secondary"]:pressed {{
+        background-color: {CONTROL}; border-color: {CONTROL_BORDER};
+    }}
+    QPushButton[variant="secondary"]:focus {{ border: 2px solid {ACCENT}; }}
 
-    /* Ghost / icon tool button (used by toolbars & floating bar) */
+    /* Ghost / icon tool button (toolbars & floating bar) */
     QPushButton[variant="ghost"] {{
         background-color: transparent;
         border: 1px solid transparent;
         border-radius: {RADIUS_BUTTON}px;
         padding: 6px 8px;
         color: {TEXT_SECONDARY};
-        font-weight: 600;
+        font-weight: 500;
     }}
     QPushButton[variant="ghost"]:hover {{
-        background-color: rgba(201,96,40,0.18);
-        border: 1px solid {ACCENT};
+        background-color: {CONTROL};
         color: {TEXT_PRIMARY};
     }}
     QPushButton[variant="ghost"]:checked {{
-        background-color: {ACCENT};
+        background-color: {ACCENT_TINT};
         color: {TEXT_PRIMARY};
         border: 1px solid {ACCENT};
+        font-weight: 600;
     }}
 
     /* Inputs */
-    QLineEdit, QSpinBox, QDoubleSpinBox {{
-        background-color: {CONTROL};
-        border: 1px solid transparent;
+    QLineEdit, QSpinBox, QDoubleSpinBox, QPlainTextEdit, QTextEdit, QComboBox {{
+        background-color: {PANEL};
+        border: 1px solid {CONTROL_BORDER};
         border-radius: {RADIUS_BUTTON}px;
-        padding: 7px 10px;
+        padding: 8px 12px;
         color: {TEXT_PRIMARY};
-        selection-background-color: {ACCENT};
-        font-family: "{family('number')}";
+        selection-background-color: {ACCENT_SOFT};
+        selection-color: {TEXT_PRIMARY};
     }}
-    QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
-        border: 1px solid {ACCENT};
+    QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+    QPlainTextEdit:focus, QTextEdit:focus, QComboBox:focus {{
+        border: 2px solid {ACCENT};
+        padding: 7px 11px;
     }}
     QSpinBox::up-button, QSpinBox::down-button {{ width: 0px; border: none; }}
 
-    /* Checkbox toggle */
-    QCheckBox {{ spacing: 10px; color: {TEXT_PRIMARY}; }}
+    /* Checkbox */
+    QCheckBox {{ spacing: 10px; color: {TEXT_PRIMARY}; background: transparent; }}
     QCheckBox::indicator {{
         width: 18px; height: 18px;
-        border-radius: 5px;
-        border: 1px solid {SECONDARY_BORDER};
-        background-color: {BG};
+        border-radius: 4px;
+        border: 1px solid {CONTROL_BORDER};
+        background-color: {PANEL};
     }}
     QCheckBox::indicator:hover {{ border: 1px solid {ACCENT}; }}
     QCheckBox::indicator:checked {{
@@ -320,47 +381,62 @@ def app_qss():
     /* Labels via role property */
     QLabel[role="title"] {{
         font-family: "{family('heading')}";
-        font-weight: 800;
-        font-size: 22px;
+        font-weight: 400;
+        font-size: 28px;
         color: {TEXT_PRIMARY};
     }}
     QLabel[role="subtitle"] {{
-        font-family: "{family('heading')}";
-        font-weight: 700;
-        font-size: 14px;
+        font-weight: 600;
+        font-size: 15px;
         color: {TEXT_PRIMARY};
+    }}
+    QLabel[role="eyebrow"] {{
+        font-weight: 600;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: {TEXT_MUTED};
     }}
     QLabel[role="signature"] {{
         color: {TEXT_MUTED};
         font-size: 12px;
     }}
-    QLabel[role="muted"] {{ color: {TEXT_MUTED}; font-size: 12px; }}
+    QLabel[role="muted"] {{ color: {TEXT_MUTED}; font-size: 13px; }}
     QLabel[role="secondary"] {{ color: {TEXT_SECONDARY}; }}
     QLabel[role="size"] {{
-        font-family: "{family('number')}";
         color: {ACCENT};
         font-weight: 600;
         font-size: 13px;
     }}
 
     QToolTip {{
-        background-color: {PANEL};
-        color: {TEXT_PRIMARY};
-        border: 1px solid {ACCENT};
+        background-color: {NAVY};
+        color: {ON_NAVY};
+        border: none;
         border-radius: {RADIUS_BUTTON}px;
         padding: 6px 8px;
     }}
 
+    QMenu {{
+        background-color: {PANEL};
+        border: 1px solid {PANEL_BORDER};
+        border-radius: {RADIUS_PANEL}px;
+        padding: 4px;
+    }}
+    QMenu::item {{ padding: 7px 14px; border-radius: 4px; color: {TEXT_PRIMARY}; }}
+    QMenu::item:selected {{ background-color: {ACCENT_TINT}; }}
+    QMenu::separator {{ height: 1px; background: {PANEL_BORDER}; margin: 4px 8px; }}
+
     QScrollBar:vertical {{ background: transparent; width: 10px; margin: 0; }}
     QScrollBar::handle:vertical {{
-        background: {TEXT_MUTED}; border-radius: 5px; min-height: 24px;
+        background: {SECONDARY_BORDER}; border-radius: 5px; min-height: 24px;
     }}
+    QScrollBar::handle:vertical:hover {{ background: {CONTROL_BORDER}; }}
     QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; }}
     """
 
 
 # Reusable QSS snippets for frameless / translucent windows that style their own
-# root container (floating bar, toast, editor toolbar) ────────────────────────
+# root container (floating bar, toast, editor toolbar).
 def qss_panel():
     return (f"background-color:{PANEL};"
             f"border:1px solid {PANEL_BORDER};"
@@ -368,35 +444,36 @@ def qss_panel():
 
 
 def qss_primary_btn():
-    # Flat solid accent (Apple-style) — clean, no gradient.
-    return (f"QPushButton{{background:{ACCENT};color:{TEXT_PRIMARY};border:none;"
-            f"border-radius:{RADIUS_BUTTON}px;padding:8px 16px;font-weight:600;}}"
-            f"QPushButton:hover{{background:{ACCENT_HOVER};}}"
-            f"QPushButton:pressed{{background:{ACCENT_PRESSED};}}")
+    return (f"QPushButton{{background:{GLOSS};color:{ON_ACCENT};"
+            f"border:1px solid {ACCENT_HOVER};border-top-color:{GLOSS_EDGE};"
+            f"border-radius:{RADIUS_BUTTON}px;padding:8px 18px;font-weight:600;}}"
+            f"QPushButton:hover{{background:{GLOSS_HOVER};"
+            f"border-color:{ACCENT_HOVER};}}"
+            f"QPushButton:pressed{{background:{ACCENT_HOVER};"
+            f"border-color:{ACCENT_HOVER};padding-top:9px;padding-bottom:7px;}}")
 
 
 def qss_secondary_btn():
-    # Subtle neutral fill (Apple-style), no border.
-    return (f"QPushButton{{background:{CONTROL};color:{TEXT_PRIMARY};border:none;"
-            f"border-radius:{RADIUS_BUTTON}px;padding:8px 16px;font-weight:600;}}"
-            f"QPushButton:hover{{background:#3A3A43;}}"
-            f"QPushButton:pressed{{background:#26262C;}}")
+    return (f"QPushButton{{background:{PANEL};color:{TEXT_PRIMARY};"
+            f"border:1px solid {SECONDARY_BORDER};"
+            f"border-radius:{RADIUS_BUTTON}px;padding:8px 18px;font-weight:600;}}"
+            f"QPushButton:hover,QPushButton:pressed{{background:{CONTROL};"
+            f"border-color:{CONTROL_BORDER};}}")
 
 
 def qss_tool_btn():
     return (f"QPushButton{{background:transparent;color:{TEXT_SECONDARY};"
             f"border:1px solid transparent;border-radius:{RADIUS_BUTTON}px;"
-            f"padding:6px 9px;font-weight:600;}}"
-            f"QPushButton:hover{{background:rgba(201,96,40,0.18);"
-            f"border:1px solid {ACCENT};color:{TEXT_PRIMARY};}}"
-            f"QPushButton:checked{{background:{ACCENT};color:{TEXT_PRIMARY};"
-            f"border:1px solid {ACCENT};}}")
+            f"padding:6px 9px;font-weight:500;}}"
+            f"QPushButton:hover{{background:{CONTROL};color:{TEXT_PRIMARY};}}"
+            f"QPushButton:checked{{background:{ACCENT_TINT};color:{TEXT_PRIMARY};"
+            f"border:1px solid {ACCENT};font-weight:600;}}")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Premium effects + vector icon system (call after a QApplication exists)
 # ─────────────────────────────────────────────────────────────────────────────
-def apply_glow(widget, color=None, blur=22, dy=6, alpha=75):
+def apply_glow(widget, color=None, blur=18, dy=6, alpha=36):
     """Attach a soft, subtle NEUTRAL drop shadow (Apple-style) to a widget.
     Defaults are intentionally restrained — no flashy glow. Best-effort."""
     try:
@@ -413,10 +490,204 @@ def apply_glow(widget, color=None, blur=22, dy=6, alpha=75):
         return None
 
 
+# ─────────────────────────────────────────────────────────────────────────────
+# Motion: short, calm transitions (150–240 ms, ease-out). Every helper checks
+# the OS "Reduce motion" setting first and then just shows the end state.
+# ─────────────────────────────────────────────────────────────────────────────
+MOTION_FAST = 150
+MOTION_BASE = 220
+_REDUCE_MOTION = None
+
+
+def reduce_motion():
+    """True when the OS asks for less motion (macOS Reduce Motion, Windows
+    'Show animations' off). Cached; any failure means 'motion allowed'."""
+    global _REDUCE_MOTION
+    if _REDUCE_MOTION is not None:
+        return _REDUCE_MOTION
+    val = False
+    try:
+        import sys as _sys
+        if _sys.platform == "darwin":
+            from AppKit import NSWorkspace
+            val = bool(NSWorkspace.sharedWorkspace()
+                       .accessibilityDisplayShouldReduceMotion())
+        elif _sys.platform.startswith("win"):
+            import ctypes
+            on = ctypes.c_int(1)
+            # SPI_GETCLIENTAREAANIMATION = 0x1042
+            if ctypes.windll.user32.SystemParametersInfoW(
+                    0x1042, 0, ctypes.byref(on), 0):
+                val = not bool(on.value)
+    except Exception:
+        val = False
+    _REDUCE_MOTION = val
+    return val
+
+
+def _keep(widget, anim):
+    """Hold a strong ref to a running animation, dropped when it finishes."""
+    lst = getattr(widget, "_fc_anims", None)
+    if lst is None:
+        lst = []
+        try:
+            widget._fc_anims = lst
+        except Exception:
+            return
+    lst.append(anim)
+
+    def _drop():
+        try:
+            lst.remove(anim)
+        except ValueError:
+            pass
+    anim.finished.connect(_drop)
+
+
+def pop_in(window, dy=10, ms=MOTION_BASE):
+    """Top-level window entrance: fade 0→1 and rise `dy` px into place.
+    Call right AFTER show() once the window sits at its final position."""
+    try:
+        from PyQt6 import QtCore
+        if reduce_motion():
+            window.setWindowOpacity(1.0)
+            return
+        end = window.pos()
+        group = QtCore.QParallelAnimationGroup(window)
+        fade = QtCore.QPropertyAnimation(window, b"windowOpacity", group)
+        fade.setDuration(ms)
+        fade.setStartValue(0.0)
+        fade.setEndValue(1.0)
+        fade.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
+        group.addAnimation(fade)
+        if dy:
+            rise = QtCore.QPropertyAnimation(window, b"pos", group)
+            rise.setDuration(ms)
+            rise.setStartValue(end + QtCore.QPoint(0, dy))
+            rise.setEndValue(end)
+            rise.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
+            group.addAnimation(rise)
+        window.setWindowOpacity(0.0)
+        _keep(window, group)
+        group.start()
+    except Exception:
+        try:
+            window.setWindowOpacity(1.0)
+        except Exception:
+            pass
+
+
+def fade_out(window, then=None, ms=MOTION_FAST):
+    """Fade a top-level window to 0, then call `then` (e.g. window.close)."""
+    try:
+        from PyQt6 import QtCore
+        if reduce_motion():
+            if then:
+                then()
+            return
+        anim = QtCore.QPropertyAnimation(window, b"windowOpacity", window)
+        anim.setDuration(ms)
+        anim.setStartValue(window.windowOpacity())
+        anim.setEndValue(0.0)
+        anim.setEasingCurve(QtCore.QEasingCurve.Type.InCubic)
+        if then:
+            anim.finished.connect(then)
+        _keep(window, anim)
+        anim.start()
+    except Exception:
+        if then:
+            then()
+
+
+class _HoverShadow:
+    """Event filter: a button's soft shadow deepens on hover and settles back
+    (the 'lift' feel of a raised control). Uses one shadow effect per button."""
+
+    def __init__(self, button, rest=(6, 2, 22), hover=(16, 5, 46)):
+        from PyQt6 import QtCore, QtWidgets
+        self.rest, self.hover = rest, hover
+        eff = QtWidgets.QGraphicsDropShadowEffect(button)
+        eff.setColor(qcolor("rgba(15,23,41,1)"))
+        self._apply(eff, rest)
+        button.setGraphicsEffect(eff)
+        self.eff = eff
+        self.anim = QtCore.QVariantAnimation(button)
+        self.anim.setDuration(MOTION_FAST)
+        self.anim.setEasingCurve(QtCore.QEasingCurve.Type.OutCubic)
+        self.anim.valueChanged.connect(self._tick)
+        self._from, self._to = rest, rest
+
+        class _F(QtCore.QObject):
+            def eventFilter(f, obj, ev):
+                t = ev.type()
+                if t == QtCore.QEvent.Type.Enter:
+                    self._go(self.hover)
+                elif t == QtCore.QEvent.Type.Leave:
+                    self._go(self.rest)
+                return False
+        self._filter = _F(button)
+        button.installEventFilter(self._filter)
+
+    @staticmethod
+    def _apply(eff, v):
+        blur, dy, alpha = v
+        eff.setBlurRadius(blur)
+        eff.setOffset(0, dy)
+        c = eff.color()
+        c.setAlpha(int(alpha))
+        eff.setColor(c)
+
+    def _tick(self, t):
+        a, b = self._from, self._to
+        self._apply(self.eff, tuple(a[i] + (b[i] - a[i]) * t for i in range(3)))
+
+    def _go(self, target):
+        if reduce_motion():
+            self._apply(self.eff, target)
+            return
+        cur = (self.eff.blurRadius(), self.eff.offset().y(),
+               self.eff.color().alpha())
+        self._from, self._to = cur, target
+        self.anim.stop()
+        self.anim.setStartValue(0.0)
+        self.anim.setEndValue(1.0)
+        self.anim.start()
+
+
+def hover_lift(button):
+    """Give a primary button a soft shadow that rises on hover. Best-effort."""
+    try:
+        button._fc_lift = _HoverShadow(button)
+    except Exception:
+        pass
+    return button
+
+
+def icon_hover(button, rest_pm, hover_pm):
+    """Swap a tool button's icon to its accent version while hovered."""
+    try:
+        from PyQt6 import QtCore, QtGui
+        rest_i, hover_i = QtGui.QIcon(rest_pm), QtGui.QIcon(hover_pm)
+        button.setIcon(rest_i)
+
+        class _F(QtCore.QObject):
+            def eventFilter(f, obj, ev):
+                t = ev.type()
+                if t == QtCore.QEvent.Type.Enter:
+                    obj.setIcon(hover_i)
+                elif t == QtCore.QEvent.Type.Leave:
+                    obj.setIcon(rest_i)
+                return False
+        button._fc_icon_filter = _F(button)
+        button.installEventFilter(button._fc_icon_filter)
+    except Exception:
+        pass
+
+
 def qss_bar():
     """Clean flat panel for floating bars / toast (Apple-style, no gradient)."""
     return (f"background:{PANEL};"
-            f"border:1px solid {SECONDARY_BORDER};"
+            f"border:1px solid {PANEL_BORDER};"
             f"border-radius:{RADIUS_PANEL}px;")
 
 
@@ -444,178 +715,198 @@ def _stroke(p, color, w):
     p.setBrush(_Qt.BrushStyle.NoBrush)
 
 
-def mode_icon(n, size=22, color=None):
-    """Crisp vector icon (QPixmap) for each capture mode 1..5, in `color`."""
-    from PyQt6 import QtGui
-    from PyQt6.QtCore import Qt as _Qt, QPointF, QRectF
-    col = color or ACCENT
+class _Pen:
+    """Draw on a 24-unit grid: 1.6 stroke, round caps, one accent detail.
+    Mirrors the 10X icon rule (frame 24, stroke 1.6, one accent-fill mark)."""
+
+    def __init__(self, p, size, color, accent):
+        self.p, self.u = p, float(size) / 24.0
+        self.col, self.acc = color, accent
+        self.ink()
+
+    def _pt(self, x, y):
+        from PyQt6.QtCore import QPointF
+        return QPointF(x * self.u, y * self.u)
+
+    def ink(self, width=1.6):
+        _stroke(self.p, self.col, width * self.u)
+
+    def mark(self, width=1.6):
+        _stroke(self.p, self.acc, width * self.u)
+
+    def line(self, *xy):
+        for i in range(0, len(xy) - 2, 2):
+            self.p.drawLine(self._pt(xy[i], xy[i + 1]),
+                            self._pt(xy[i + 2], xy[i + 3]))
+
+    def path(self, pts, close=False, fill=None):
+        from PyQt6 import QtGui
+        from PyQt6.QtCore import Qt as _Qt
+        pp = QtGui.QPainterPath()
+        pp.moveTo(self._pt(*pts[0]))
+        for x, y in pts[1:]:
+            pp.lineTo(self._pt(x, y))
+        if close:
+            pp.closeSubpath()
+        if fill is not None:
+            self.p.save()
+            self.p.setPen(_Qt.PenStyle.NoPen)
+            self.p.setBrush(qcolor(fill))
+            self.p.drawPath(pp)
+            self.p.restore()
+        else:
+            self.p.drawPath(pp)
+
+    def rect(self, x, y, w, h, r=2.0):
+        from PyQt6.QtCore import QRectF
+        self.p.drawRoundedRect(QRectF(x * self.u, y * self.u, w * self.u,
+                                      h * self.u), r * self.u, r * self.u)
+
+    def circle(self, cx, cy, r, fill=None):
+        from PyQt6.QtCore import Qt as _Qt
+        if fill is not None:
+            self.p.save()
+            self.p.setPen(_Qt.PenStyle.NoPen)
+            self.p.setBrush(qcolor(fill))
+            self.p.drawEllipse(self._pt(cx, cy), r * self.u, r * self.u)
+            self.p.restore()
+        else:
+            self.p.drawEllipse(self._pt(cx, cy), r * self.u, r * self.u)
+
+    def arc(self, x, y, w, h, start, span):
+        from PyQt6.QtCore import QRectF
+        self.p.drawArc(QRectF(x * self.u, y * self.u, w * self.u, h * self.u),
+                       int(start * 16), int(span * 16))
+
+
+def mode_icon(n, size=22, color=None, accent=None):
+    """Capture-mode icon 1..8 (QPixmap): ink strokes + one accent detail."""
+    col = color or TEXT_SECONDARY
+    acc = accent or ACCENT_FILL
     pm, p = _icon_canvas(size)
-    S = float(size)
-    _stroke(p, col, 2.0)
-    if n == 1:                      # Quick → lightning bolt (filled)
-        p.setPen(_Qt.PenStyle.NoPen)
-        p.setBrush(qcolor(col))
-        pts = [(0.58, 0.10), (0.26, 0.56), (0.46, 0.56),
-               (0.40, 0.90), (0.74, 0.42), (0.52, 0.42)]
-        poly = QtGui.QPolygonF([QPointF(x * S, y * S) for x, y in pts])
-        p.drawPolygon(poly)
-    elif n == 2:                    # Edit → pencil
-        p.drawLine(QPointF(0.24 * S, 0.76 * S), QPointF(0.70 * S, 0.30 * S))
-        p.drawLine(QPointF(0.70 * S, 0.30 * S), QPointF(0.80 * S, 0.40 * S))
-        p.drawLine(QPointF(0.80 * S, 0.40 * S), QPointF(0.34 * S, 0.86 * S))
-        p.drawLine(QPointF(0.24 * S, 0.76 * S), QPointF(0.34 * S, 0.86 * S))
-        p.drawLine(QPointF(0.20 * S, 0.80 * S), QPointF(0.28 * S, 0.84 * S))
-    elif n == 3:                    # Locked size → padlock
-        body = QRectF(0.28 * S, 0.46 * S, 0.44 * S, 0.40 * S)
-        p.drawRoundedRect(body, 0.06 * S, 0.06 * S)
-        path = QtGui.QPainterPath()
-        path.moveTo(0.36 * S, 0.46 * S)
-        path.lineTo(0.36 * S, 0.34 * S)
-        path.arcTo(QRectF(0.36 * S, 0.18 * S, 0.28 * S, 0.30 * S), 180, -180)
-        path.lineTo(0.64 * S, 0.46 * S)
-        p.drawPath(path)
-    elif n == 4:                    # Window
-        outer = QRectF(0.18 * S, 0.24 * S, 0.64 * S, 0.52 * S)
-        p.drawRoundedRect(outer, 0.06 * S, 0.06 * S)
-        p.drawLine(QPointF(0.18 * S, 0.38 * S), QPointF(0.82 * S, 0.38 * S))
-        p.setBrush(qcolor(col))
-        p.setPen(_Qt.PenStyle.NoPen)
-        for i in range(3):
-            p.drawEllipse(QPointF((0.25 + i * 0.07) * S, 0.31 * S),
-                          0.018 * S, 0.018 * S)
-    elif n == 5:                    # Record → GIF
-        p.drawEllipse(QRectF(0.20 * S, 0.20 * S, 0.60 * S, 0.60 * S))
-        p.setPen(_Qt.PenStyle.NoPen)
-        p.setBrush(qcolor(col))
-        p.drawEllipse(QPointF(0.50 * S, 0.50 * S), 0.16 * S, 0.16 * S)
-    elif n == 6:                    # Auto-save → folder + down arrow
-        # Folder: tab + body (outline, consistent 2px stroke).
-        path = QtGui.QPainterPath()
-        path.moveTo(0.14 * S, 0.34 * S)
-        path.lineTo(0.14 * S, 0.26 * S)
-        path.lineTo(0.38 * S, 0.26 * S)          # tab top
-        path.lineTo(0.46 * S, 0.34 * S)          # tab slope
-        path.lineTo(0.86 * S, 0.34 * S)
-        path.lineTo(0.86 * S, 0.78 * S)
-        path.lineTo(0.14 * S, 0.78 * S)
-        path.closeSubpath()
-        p.drawPath(path)
-        # Arrow dropping INTO the folder (filled head, stroked shaft).
-        p.drawLine(QPointF(0.50 * S, 0.06 * S), QPointF(0.50 * S, 0.52 * S))
-        p.setPen(_Qt.PenStyle.NoPen)
-        p.setBrush(qcolor(col))
-        head = QtGui.QPolygonF([QPointF(0.38 * S, 0.50 * S),
-                                QPointF(0.62 * S, 0.50 * S),
-                                QPointF(0.50 * S, 0.66 * S)])
-        p.drawPolygon(head)
-    elif n == 7:                    # OCR → scan frame + text lines
-        # Four corner brackets (a viewfinder) around two "text" lines.
-        c = 0.16 * S               # corner arm length
-        L, R, T, B = 0.16 * S, 0.84 * S, 0.16 * S, 0.84 * S
-        for (x, y, dx, dy) in (
-                (L, T, 1, 1), (R, T, -1, 1), (L, B, 1, -1), (R, B, -1, -1)):
-            p.drawLine(QPointF(x, y), QPointF(x + dx * c, y))
-            p.drawLine(QPointF(x, y), QPointF(x, y + dy * c))
-        # Two text lines in the middle (second shorter, like a paragraph).
-        p.drawLine(QPointF(0.32 * S, 0.44 * S), QPointF(0.68 * S, 0.44 * S))
-        p.drawLine(QPointF(0.32 * S, 0.58 * S), QPointF(0.56 * S, 0.58 * S))
-    elif n == 8:                    # Scroll capture → frame + down arrow (long)
-        # Capture frame (upper) with two content lines.
-        p.drawRoundedRect(QRectF(0.22 * S, 0.13 * S, 0.56 * S, 0.34 * S), 3, 3)
-        p.drawLine(QPointF(0.31 * S, 0.25 * S), QPointF(0.69 * S, 0.25 * S))
-        p.drawLine(QPointF(0.31 * S, 0.36 * S), QPointF(0.60 * S, 0.36 * S))
-        # Down arrow → "keep scrolling into one long image".
-        p.drawLine(QPointF(0.50 * S, 0.55 * S), QPointF(0.50 * S, 0.86 * S))
-        p.drawLine(QPointF(0.37 * S, 0.73 * S), QPointF(0.50 * S, 0.87 * S))
-        p.drawLine(QPointF(0.63 * S, 0.73 * S), QPointF(0.50 * S, 0.87 * S))
+    d = _Pen(p, size, col, acc)
+    if n == 1:      # Quick: lightning bolt, accent spark
+        d.path([(13, 2.5), (5.5, 13.5), (11.5, 13.5), (10.5, 21.5),
+                (18.5, 10.5), (12.5, 10.5)], close=True)
+        d.circle(19.5, 4.5, 1.4, fill=acc)
+    elif n == 2:    # Edit: pencil, accent tip
+        d.path([(16, 4), (20, 8), (9, 19), (5, 19), (5, 15)], close=True)
+        d.line(14, 6, 18, 10)
+        d.path([(5, 15), (9, 19), (5, 19)], close=True, fill=acc)
+    elif n == 3:    # Locked size: padlock, accent keyhole
+        d.rect(5, 10.5, 14, 10, 2.2)
+        d.path([(8, 10.5), (8, 7.5)])
+        d.arc(8, 3.5, 8, 8, 180, -180)
+        d.path([(16, 7.5), (16, 10.5)])
+        d.circle(12, 15.5, 1.6, fill=acc)
+    elif n == 4:    # Window: frame, accent title dot
+        d.rect(3, 5, 18, 14, 2.2)
+        d.line(3, 9.5, 21, 9.5)
+        d.circle(6, 7.25, 0.9, fill=acc)
+        d.circle(8.8, 7.25, 0.9, fill=col)
+    elif n == 5:    # Record GIF: ring, accent core
+        d.circle(12, 12, 8.5)
+        d.circle(12, 12, 3.6, fill=acc)
+    elif n == 6:    # Auto-save: folder, accent arrow
+        d.path([(3, 8), (3, 6), (9, 6), (11, 8), (21, 8), (21, 19), (3, 19)],
+               close=True)
+        d.mark()
+        d.line(12, 2.5, 12, 14)
+        d.line(8.5, 10.5, 12, 14, 15.5, 10.5)
+    elif n == 7:    # OCR: viewfinder, accent first text line
+        for x, y, dx, dy in ((3, 3, 1, 1), (21, 3, -1, 1),
+                             (3, 21, 1, -1), (21, 21, -1, -1)):
+            d.line(x + dx * 4.5, y, x, y, x, y + dy * 4.5)
+        d.line(8, 14.5, 14, 14.5)
+        d.mark()
+        d.line(8, 10, 16, 10)
+    elif n == 8:    # Scroll capture: frame, accent down arrow
+        d.rect(5, 3, 14, 9, 2)
+        d.line(8, 6.5, 16, 6.5)
+        d.line(8, 9, 13, 9)
+        d.mark()
+        d.line(12, 14, 12, 21.5)
+        d.line(8.5, 18, 12, 21.5, 15.5, 18)
     p.end()
     return pm
 
 
-def tool_icon(name, size=20, color=None):
-    """Crisp vector icon (QPixmap) for an editor tool, in `color`."""
-    from PyQt6 import QtGui
-    from PyQt6.QtCore import Qt as _Qt, QPointF, QRectF
+def tool_icon(name, size=20, color=None, accent=None):
+    """Editor tool icon (QPixmap): ink strokes + one accent detail."""
+    from PyQt6.QtCore import Qt as _Qt, QRectF
     col = color or TEXT_SECONDARY
+    acc = accent or ACCENT_FILL
     pm, p = _icon_canvas(size)
-    S = float(size)
-    _stroke(p, col, 2.0)
-    if name == "select":            # pointer arrow
-        p.setPen(_Qt.PenStyle.NoPen)
-        p.setBrush(qcolor(col))
-        pts = [(0.28, 0.18), (0.28, 0.78), (0.44, 0.62),
-               (0.55, 0.86), (0.66, 0.80), (0.55, 0.57), (0.74, 0.55)]
-        p.drawPolygon(QtGui.QPolygonF([QPointF(x * S, y * S) for x, y in pts]))
-    elif name == "text":            # bold T
-        f = heading_font(int(S * 0.8), 800)
-        p.setFont(f)
-        p.setPen(qcolor(col))
-        p.drawText(QRectF(0, 0, S, S), int(_Qt.AlignmentFlag.AlignCenter), "T")
+    d = _Pen(p, size, col, acc)
+    if name == "select":
+        d.path([(6, 3.5), (6, 19), (10, 15), (13, 21), (15.5, 20), (12.5, 14),
+                (18, 14)], close=True)
+        d.circle(18.5, 4.5, 1.4, fill=acc)
+    elif name == "text":
+        d.line(5, 5, 19, 5)
+        d.line(12, 5, 12, 18)
+        d.mark(2.0)
+        d.line(8, 21, 16, 21)
     elif name == "arrow":
-        p.drawLine(QPointF(0.22 * S, 0.78 * S), QPointF(0.74 * S, 0.26 * S))
-        p.drawLine(QPointF(0.74 * S, 0.26 * S), QPointF(0.52 * S, 0.26 * S))
-        p.drawLine(QPointF(0.74 * S, 0.26 * S), QPointF(0.74 * S, 0.48 * S))
+        d.line(5, 19, 18, 6)
+        d.mark()
+        d.line(10, 5.5, 18.5, 5.5, 18.5, 14)
     elif name == "rect":
-        p.drawRoundedRect(QRectF(0.20 * S, 0.26 * S, 0.60 * S, 0.48 * S),
-                          0.05 * S, 0.05 * S)
-    elif name == "highlight":       # marker nib + stroke
+        d.rect(3.5, 6, 17, 12, 2)
+        d.circle(3.5, 6, 1.6, fill=acc)
+    elif name == "highlight":
+        d.path([(9, 3), (15, 3), (17, 13), (7, 13)], close=True)
+        d.line(10, 13, 10, 16, 14, 16, 14, 13)
+        hl = qcolor(acc)
+        hl.setAlpha(170)
         p.setPen(_Qt.PenStyle.NoPen)
-        p.setBrush(qcolor(col))
-        nib = QtGui.QPolygonF([QPointF(0.30 * S, 0.20 * S),
-                               QPointF(0.46 * S, 0.20 * S),
-                               QPointF(0.66 * S, 0.56 * S),
-                               QPointF(0.50 * S, 0.56 * S)])
-        p.drawPolygon(nib)
-        hl = qcolor(col)
-        hl.setAlpha(110)
         p.setBrush(hl)
-        p.drawRect(QRectF(0.30 * S, 0.66 * S, 0.40 * S, 0.16 * S))
-    elif name == "pen":             # pen nib + freehand squiggle (opaque)
-        # Diagonal pen body
-        p.drawLine(QPointF(0.40 * S, 0.56 * S), QPointF(0.72 * S, 0.24 * S))
-        # Filled nib tip at lower-left of the body
-        p.setPen(_Qt.PenStyle.NoPen)
-        p.setBrush(qcolor(col))
-        nib = QtGui.QPolygonF([QPointF(0.28 * S, 0.68 * S),
-                               QPointF(0.40 * S, 0.56 * S),
-                               QPointF(0.46 * S, 0.62 * S),
-                               QPointF(0.34 * S, 0.74 * S)])
-        p.drawPolygon(nib)
-        # Freehand squiggle underneath — SOLID (vs highlight's alpha bar)
-        _stroke(p, col, 2.2)
-        path = QtGui.QPainterPath()
-        path.moveTo(QPointF(0.22 * S, 0.88 * S))
-        path.cubicTo(QPointF(0.38 * S, 0.78 * S), QPointF(0.50 * S, 0.98 * S),
-                     QPointF(0.68 * S, 0.86 * S))
-        p.drawPath(path)
-    elif name == "blur":            # mosaic grid
-        p.setPen(_Qt.PenStyle.NoPen)
+        u = float(size) / 24.0
+        p.drawRoundedRect(QRectF(4 * u, 18.5 * u, 16 * u, 3 * u), u, u)
+    elif name == "pen":
+        d.path([(15.5, 3.5), (19.5, 7.5), (9, 18), (5, 18), (5, 14)],
+               close=True)
+        d.mark()
+        from PyQt6 import QtGui
+        pp = QtGui.QPainterPath()
+        u = float(size) / 24.0
+        pp.moveTo(3 * u, 21.5 * u)
+        pp.cubicTo(8 * u, 18.5 * u, 12 * u, 23.5 * u, 21 * u, 20 * u)
+        p.drawPath(pp)
+    elif name == "blur":
         for r in range(3):
             for c in range(3):
-                cc = qcolor(col)
-                cc.setAlpha(90 + ((r + c) % 2) * 120)
-                p.setBrush(cc)
-                p.drawRect(QRectF((0.24 + c * 0.18) * S, (0.24 + r * 0.18) * S,
-                                  0.14 * S, 0.14 * S))
-    elif name == "step":            # numbered circle "1"
-        p.drawEllipse(QRectF(0.20 * S, 0.20 * S, 0.60 * S, 0.60 * S))
-        f = number_font(int(S * 0.46), 800)
+                x, y = 4 + c * 5.5, 4 + r * 5.5
+                if (r, c) == (1, 1):
+                    d.p.save()
+                    d.p.setPen(_Qt.PenStyle.NoPen)
+                    d.p.setBrush(qcolor(acc))
+                    d.rect(x, y, 4.5, 4.5, 1)
+                    d.p.restore()
+                elif (r + c) % 2 == 0:
+                    d.rect(x, y, 4.5, 4.5, 1)
+    elif name == "step":
+        d.circle(12, 12, 8.5)
+        f = number_font(max(6, int(size * 0.42)), 600)
         p.setFont(f)
         p.setPen(qcolor(col))
-        p.drawText(QRectF(0.20 * S, 0.20 * S, 0.60 * S, 0.60 * S),
+        u = float(size) / 24.0
+        p.drawText(QRectF(3.5 * u, 3.5 * u, 17 * u, 17 * u),
                    int(_Qt.AlignmentFlag.AlignCenter), "1")
-    elif name in ("undo", "redo"):  # curved arrow
-        rect = QRectF(0.24 * S, 0.26 * S, 0.52 * S, 0.46 * S)
+        d.circle(18.5, 5.5, 1.8, fill=acc)
+    elif name in ("undo", "redo"):
         if name == "undo":
-            p.drawArc(rect, 40 * 16, 260 * 16)
-            tip = QPointF(0.30 * S, 0.34 * S)
-            p.drawLine(tip, QPointF(0.30 * S, 0.50 * S))
-            p.drawLine(tip, QPointF(0.44 * S, 0.34 * S))
+            d.path([(5, 9), (15, 9)])
+            d.arc(9, 9, 11, 10, 90, -180)
+            d.line(15, 19, 9, 19)
+            d.mark()
+            d.line(8.5, 5, 4.5, 9, 8.5, 13)
         else:
-            p.drawArc(rect, 140 * 16, -260 * 16)
-            tip = QPointF(0.70 * S, 0.34 * S)
-            p.drawLine(tip, QPointF(0.70 * S, 0.50 * S))
-            p.drawLine(tip, QPointF(0.56 * S, 0.34 * S))
+            d.path([(19, 9), (9, 9)])
+            d.arc(4, 9, 11, 10, 90, 180)
+            d.line(9, 19, 15, 19)
+            d.mark()
+            d.line(15.5, 5, 19.5, 9, 15.5, 13)
     p.end()
     return pm
 
@@ -641,7 +932,7 @@ def fc_mark(size, margin_ratio=0.0, radius_ratio=0.24, bg=None, fg="#FFFFFF"):
     p.setBrush(qcolor(bg or ACCENT))
     p.drawRoundedRect(QRectF(m, m, side, side), r, r)
     # 'FC' monogram, centered, optically nudged.
-    f = heading_font(int(side * 0.40), 800)
+    f = brand_font(int(side * 0.40))
     p.setFont(f)
     p.setPen(qcolor(fg))
     p.drawText(QRectF(m, m, side, side),
