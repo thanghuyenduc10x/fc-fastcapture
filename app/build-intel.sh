@@ -20,6 +20,16 @@ echo "▸ Cài thư viện x86_64 + PyInstaller…"
 $X "$PYX" -m pip install --quiet --upgrade pip wheel >/dev/null
 $X "$PYX" -m pip install --quiet -r requirements.txt
 $X "$PYX" -m pip install --quiet pyinstaller
+# pip dưới Rosetta có thể chọn bánh cryptography chỉ arm64 → PyInstaller báo
+# IncompatibleBinaryArchError. Ép bản universal2 (có x86_64) khi import hỏng.
+if ! $X "$PYX" -c "from cryptography.hazmat.primitives.asymmetric import ed25519" 2>/dev/null; then
+  WHL="$(mktemp -d)"
+  $X "$PYX" -m pip download --quiet --no-deps --only-binary=:all: \
+    --platform macosx_10_12_x86_64 --python-version 3.9 --implementation cp \
+    -d "$WHL" cryptography
+  $X "$PYX" -m pip install --quiet --force-reinstall --no-deps "$WHL"/*.whl
+  rm -rf "$WHL"
+fi
 $X "$PYX" -c "import platform; print('  ✓ interpreter:', platform.machine())"
 
 echo "▸ Dọn build cũ…"
