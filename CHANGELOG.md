@@ -5,7 +5,7 @@ Nền tảng: macOS (Apple Silicon + Intel) · Windows x64. Tải bản mới nh
 
 ---
 
-## [1.7.0] — chưa phát hành
+## [1.7.0] — 2026-12-19
 ### Thêm
 - **Cập nhật ngay trong app**: app tự kiểm tra bản mới khi mở và 6 giờ một lần. Có bản mới thì hiện thẻ thông báo ở góc màn hình → bấm **Cập nhật ngay** → tải, kiểm chữ ký, cài đè và tự mở lại. Có thêm dòng "Kiểm tra cập nhật" trong menu và ô Cập nhật trong Cài đặt. Từ bản này trở đi không phải tải và cài lại bằng tay nữa.
 ### Đổi
